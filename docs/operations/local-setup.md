@@ -58,6 +58,7 @@ Useful local endpoints after startup:
 
 - API docs: `http://localhost:4000/docs`
 - OpenAPI JSON: `http://localhost:4000/docs/openapi.json`
+- Liveness: `http://localhost:4000/health/live`
 - Readiness: `http://localhost:4000/health/ready`
 - Queues: `http://localhost:4000/ops/queues`
 - Grafana: `http://localhost:3001`
