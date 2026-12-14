@@ -1,0 +1,290 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Web PR adoption",
+    "output": "pr-adoption.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "api_publish",
+      "type": "external",
+      "label": "API publish",
+      "sublabel": "publish-api-spec.yml"
+    },
+    {
+      "id": "scheduler",
+      "type": "external",
+      "label": "GitHub schedule",
+      "sublabel": "cron 17 4 * * *"
+    },
+    {
+      "id": "manual",
+      "type": "external",
+      "label": "Manual retry",
+      "sublabel": "workflow_dispatch"
+    },
+    {
+      "id": "contract_workflow",
+      "type": "backend",
+      "label": "contract-update",
+      "sublabel": "apps/web workflow"
+    },
+    {
+      "id": "registry",
+      "type": "cloud",
+      "label": "npm registry",
+      "sublabel": "api-spec package"
+    },
+    {
+      "id": "checker",
+      "type": "backend",
+      "label": "update checker",
+      "sublabel": "check script"
+    },
+    {
+      "id": "web_worktree",
+      "type": "backend",
+      "label": "Web checkout",
+      "sublabel": "pnpm workspace"
+    },
+    {
+      "id": "github",
+      "type": "external",
+      "label": "GitHub web repo",
+      "sublabel": "branch + PR API"
+    }
+  ],
+  "segments": [
+    { "from": 150, "to": 360, "label": "Triggers" },
+    { "from": 365, "to": 720, "label": "Resolve newest stable" },
+    { "from": 725, "to": 1110, "label": "Upgrade and verify" },
+    { "from": 1115, "to": 1650, "label": "Branch and PR" }
+  ],
+  "messages": [
+    {
+      "id": "trigger-dispatch",
+      "from": "api_publish",
+      "to": "contract_workflow",
+      "y": 160,
+      "label": "repository_dispatch api-spec-published",
+      "variant": "emphasis",
+      "note": "Stable publishes when dry_run != true; previews never dispatch."
+    },
+    {
+      "id": "trigger-schedule",
+      "from": "scheduler",
+      "to": "contract_workflow",
+      "y": 238,
+      "label": "schedule cron 17 4 * * *",
+      "variant": "default",
+      "note": "Daily fallback; concurrency contract-update, cancel-in-progress: false."
+    },
+    {
+      "id": "trigger-manual",
+      "from": "manual",
+      "to": "contract_workflow",
+      "y": 316,
+      "label": "workflow_dispatch",
+      "variant": "default",
+      "note": "Manual retry enters the same contract-update job."
+    },
+    {
+      "id": "npm-view",
+      "from": "contract_workflow",
+      "to": "registry",
+      "y": 394,
+      "label": "npm view @dauphaihau-arc/api-spec versions --json",
+      "variant": "default",
+      "note": "6 attempts, 10s apart; npm publish returns before registry edges update."
+    },
+    {
+      "id": "npm-versions",
+      "from": "registry",
+      "to": "contract_workflow",
+      "y": 472,
+      "label": "versions JSON",
+      "variant": "return"
+    },
+    {
+      "id": "registry-not-ready",
+      "from": "registry",
+      "to": "contract_workflow",
+      "y": 550,
+      "label": "still unavailable after 6 attempts → stop",
+      "variant": "dashed",
+      "note": "Registry never exposes the version after 6 attempts."
+    },
+    {
+      "id": "run-check",
+      "from": "contract_workflow",
+      "to": "checker",
+      "y": 628,
+      "label": "check-contract-update.mjs check",
+      "variant": "default",
+      "note": "Filters prereleases, emits current, latest, newer."
+    },
+    {
+      "id": "check-result",
+      "from": "checker",
+      "to": "contract_workflow",
+      "y": 706,
+      "label": "current / latest / newer",
+      "variant": "return"
+    },
+    {
+      "id": "newer-false",
+      "from": "contract_workflow",
+      "to": "web_worktree",
+      "y": 784,
+      "label": "newer=false → no-op",
+      "variant": "dashed",
+      "note": "newer=false: already on newest stable contract."
+    },
+    {
+      "id": "bump-pin",
+      "from": "contract_workflow",
+      "to": "web_worktree",
+      "y": 862,
+      "label": "newer=true: pnpm add -Dw --save-exact",
+      "variant": "emphasis",
+      "note": "Bumps the exact @dauphaihau-arc/api-spec pin."
+    },
+    {
+      "id": "generate-types",
+      "from": "contract_workflow",
+      "to": "web_worktree",
+      "y": 940,
+      "label": "pnpm generate:api-types",
+      "variant": "default",
+      "note": "Writes openapi.d.ts and api-enums.ts."
+    },
+    {
+      "id": "verify-types",
+      "from": "contract_workflow",
+      "to": "web_worktree",
+      "y": 1018,
+      "label": "pnpm generate:api-types -- --check",
+      "variant": "default",
+      "note": "Gate: regenerated types must match committed files."
+    },
+    {
+      "id": "detect-changes",
+      "from": "contract_workflow",
+      "to": "web_worktree",
+      "y": 1096,
+      "label": "git status --porcelain",
+      "variant": "default",
+      "note": "Empty git status means no commit or PR."
+    },
+    {
+      "id": "branch-guard",
+      "from": "contract_workflow",
+      "to": "github",
+      "y": 1174,
+      "label": "check branch contract/api-spec-<version>",
+      "variant": "default",
+      "note": "Checks for existing upgrade branch before commit."
+    },
+    {
+      "id": "branch-missing",
+      "from": "github",
+      "to": "contract_workflow",
+      "y": 1252,
+      "label": "branch missing",
+      "variant": "return"
+    },
+    {
+      "id": "branch-without-pr",
+      "from": "github",
+      "to": "contract_workflow",
+      "y": 1330,
+      "label": "branch exists without a PR → stop",
+      "variant": "dashed",
+      "note": "Upgrade branch exists but no pull request exists."
+    },
+    {
+      "id": "commit-push",
+      "from": "contract_workflow",
+      "to": "github",
+      "y": 1408,
+      "label": "commit and push upgrade branch",
+      "variant": "default",
+      "note": "Builds PR body, commits, pushes upgrade branch."
+    },
+    {
+      "id": "open-pr",
+      "from": "contract_workflow",
+      "to": "github",
+      "y": 1486,
+      "label": "gh pr create with CONTRACT_PR_TOKEN",
+      "variant": "security",
+      "note": "Org blocks GITHUB_TOKEN PRs; fine-grained PAT allowed."
+    },
+    {
+      "id": "pr-refused",
+      "from": "github",
+      "to": "contract_workflow",
+      "y": 1564,
+      "label": "PR creation refused: branch already pushed → stop",
+      "variant": "dashed",
+      "note": "Branch already pushed, so PR creation is refused."
+    },
+    {
+      "id": "pr-opened",
+      "from": "github",
+      "to": "contract_workflow",
+      "y": 1642,
+      "label": "PR opened, merged-ready → pull_request CI fires",
+      "variant": "return",
+      "note": "PAT PR fires pull_request CI, no ci.yml dispatch; never merges."
+    }
+  ],
+  "activations": [
+    { "participant": "contract_workflow", "from": 160, "to": 1648, "type": "backend" },
+    { "participant": "registry", "from": 389, "to": 556, "type": "cloud" },
+    { "participant": "checker", "from": 623, "to": 712, "type": "backend" },
+    { "participant": "web_worktree", "from": 779, "to": 1102, "type": "backend" },
+    { "participant": "github", "from": 1169, "to": 1648, "type": "external" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Three triggers, one job",
+      "items": [
+        "repository_dispatch api-spec-published comes from the API publish workflow (stable, non-dry-run only)",
+        "schedule cron 17 4 * * * is the daily fallback",
+        "workflow_dispatch is the manual retry; concurrency group contract-update never cancels a running update"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Resolve the newest stable contract",
+      "items": [
+        "npm view @dauphaihau-arc/api-spec versions --json retries 6 times, 10s apart, for registry propagation",
+        "check-contract-update.mjs check filters prereleases and writes current, latest, and newer",
+        "If the registry never settles after 6 attempts, the resolve step stops; newer=false is a no-op"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Upgrade and verify",
+      "items": [
+        "pnpm add -Dw --save-exact bumps the pinned contract version",
+        "pnpm generate:api-types writes openapi.d.ts and api-enums.ts, then -- --check verifies them",
+        "git status --porcelain requires a diff before branching"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Branch, PR, and org constraints",
+      "items": [
+        "Branch guard checks contract/api-spec-<version>; branch exists without a PR stops the run",
+        "GITHUB_TOKEN cannot create PRs in the org, so gh pr create uses CONTRACT_PR_TOKEN",
+        "A PAT-authored PR fires pull_request CI with no explicit dispatch; PR creation is refused if the branch was already pushed"
+      ]
+    }
+  ]
+}

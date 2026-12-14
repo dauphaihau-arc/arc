@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Runtime request path",
+    "locale": "en",
+    "output": "runtime-request.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "happy",
+        "label": "Happy path",
+        "focus": ["nuxt", "query", "meAddressApi", "client", "api", "guard", "controller", "usecase"],
+        "note": "One authenticated storefront read: useGetUserAddresses -> meAddressApi.getList() -> apiClient -> GET /v1/me/addresses."
+      },
+      {
+        "id": "auth-recovery",
+        "label": "Auth recovery branch",
+        "focus": ["client", "api", "guard"],
+        "note": "Only ACCESS_TOKEN_EXPIRED and ACCESS_TOKEN_MISSING trigger one single-flight POST /v1/auth/refresh and a single retry."
+      },
+      {
+        "id": "category-branch",
+        "label": "Category branch",
+        "focus": ["client", "api"],
+        "note": "A category-bearing path can return 409 CATEGORY_IDENTITY_GENERATION_MISMATCH; ofetch retries are disabled so it surfaces once."
+      }
+    ]
+  },
+  "participants": [
+    {
+      "id": "nuxt",
+      "type": "frontend",
+      "label": "Nuxt component",
+      "sublabel": "storefront UI"
+    },
+    {
+      "id": "query",
+      "type": "frontend",
+      "label": "Domain query",
+      "sublabel": "useGetUserAddresses"
+    },
+    {
+      "id": "meAddressApi",
+      "type": "frontend",
+      "label": "meAddressApi",
+      "sublabel": "*.api.ts"
+    },
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "apiClient",
+      "sublabel": "createApiClient"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Nest API",
+      "sublabel": "/v1 global prefix"
+    },
+    {
+      "id": "guard",
+      "type": "security",
+      "label": "Auth guards",
+      "sublabel": "JWT + permissions"
+    },
+    {
+      "id": "controller",
+      "type": "backend",
+      "label": "MeAddresses",
+      "sublabel": "controller + mapper"
+    },
+    {
+      "id": "usecase",
+      "type": "backend",
+      "label": "List addresses",
+      "sublabel": "use case"
+    }
+  ],
+  "segments": [
+    { "from": 145, "to": 680, "label": "Happy path" },
+    { "from": 685, "to": 925, "label": "Auth recovery branch" },
+    { "from": 930, "to": 1070, "label": "Category branch" }
+  ],
+  "messages": [
+    {
+      "id": "call-query",
+      "from": "nuxt",
+      "to": "query",
+      "y": 165,
+      "label": "call useGetUserAddresses()",
+      "variant": "default"
+    },
+    {
+      "id": "call-api-module",
+      "from": "query",
+      "to": "meAddressApi",
+      "y": 193,
+      "label": "meAddressApi.getList()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "call-client",
+      "from": "meAddressApi",
+      "to": "client",
+      "y": 221,
+      "label": "apiClient.get<GetUserAddressesResponse>('/me/addresses')",
+      "variant": "emphasis",
+      "note": "literal route; typed shape"
+    },
+    {
+      "id": "http-get",
+      "from": "client",
+      "to": "api",
+      "y": 279,
+      "label": "GET {baseURL}/v{n}/me/addresses",
+      "variant": "emphasis",
+      "note": "HttpOnly cookies; /v{n}"
+    },
+    {
+      "id": "verify-auth",
+      "from": "api",
+      "to": "guard",
+      "y": 337,
+      "label": "JwtAuthGuard -> PermissionsGuard",
+      "variant": "security"
+    },
+    {
+      "id": "auth-ok",
+      "from": "guard",
+      "to": "api",
+      "y": 365,
+      "label": "actor + permissions ok",
+      "variant": "return"
+    },
+    {
+      "id": "dispatch-controller",
+      "from": "api",
+      "to": "controller",
+      "y": 393,
+      "label": "MeAddressesController.list()",
+      "variant": "default",
+      "note": "category paths only"
+    },
+    {
+      "id": "execute-usecase",
+      "from": "controller",
+      "to": "usecase",
+      "y": 451,
+      "label": "ListMyAddressesUseCase.execute()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "usecase-result",
+      "from": "usecase",
+      "to": "controller",
+      "y": 479,
+      "label": "UserAddressListResult",
+      "variant": "return"
+    },
+    {
+      "id": "map-dto",
+      "from": "controller",
+      "to": "api",
+      "y": 507,
+      "label": "toMyAddressListResponse(result)",
+      "variant": "default",
+      "note": "DTO JSON mapping"
+    },
+    {
+      "id": "http-200",
+      "from": "api",
+      "to": "client",
+      "y": 565,
+      "label": "200 MyAddressListResponseDto JSON",
+      "variant": "return"
+    },
+    {
+      "id": "typed-response",
+      "from": "client",
+      "to": "meAddressApi",
+      "y": 593,
+      "label": "typed response",
+      "variant": "return"
+    },
+    {
+      "id": "resolve-query",
+      "from": "meAddressApi",
+      "to": "query",
+      "y": 621,
+      "label": "resolves GetUserAddressesResponse",
+      "variant": "return"
+    },
+    {
+      "id": "query-data",
+      "from": "query",
+      "to": "nuxt",
+      "y": 649,
+      "label": "addresses data",
+      "variant": "return"
+    },
+    {
+      "id": "http-401-recoverable",
+      "from": "api",
+      "to": "client",
+      "y": 700,
+      "label": "401 ACCESS_TOKEN_EXPIRED / ACCESS_TOKEN_MISSING",
+      "variant": "return",
+      "note": "only these two codes"
+    },
+    {
+      "id": "refresh-session",
+      "from": "client",
+      "to": "api",
+      "y": 758,
+      "label": "POST /v1/auth/refresh (single-flight)",
+      "variant": "emphasis",
+      "note": "one shared promise"
+    },
+    {
+      "id": "refresh-rotated",
+      "from": "api",
+      "to": "client",
+      "y": 816,
+      "label": "200 + rotated Set-Cookie pair",
+      "variant": "return"
+    },
+    {
+      "id": "retry-once",
+      "from": "client",
+      "to": "api",
+      "y": 844,
+      "label": "replay original request once",
+      "variant": "emphasis",
+      "note": "retry once; else rethrow"
+    },
+    {
+      "id": "retry-response",
+      "from": "api",
+      "to": "client",
+      "y": 902,
+      "label": "response after retry",
+      "variant": "return"
+    },
+    {
+      "id": "category-request",
+      "from": "client",
+      "to": "api",
+      "y": 950,
+      "label": "category-bearing request + x-category-identity-generation",
+      "variant": "security",
+      "note": "header = config version"
+    },
+    {
+      "id": "category-409",
+      "from": "api",
+      "to": "client",
+      "y": 1008,
+      "label": "409 CATEGORY_IDENTITY_GENERATION_MISMATCH",
+      "variant": "return",
+      "note": "retry: 0; 409 once"
+    }
+  ],
+  "activations": [
+    { "participant": "nuxt", "from": 158, "to": 655, "type": "frontend" },
+    { "participant": "query", "from": 162, "to": 655, "type": "frontend" },
+    { "participant": "meAddressApi", "from": 190, "to": 629, "type": "frontend" },
+    { "participant": "client", "from": 215, "to": 1050, "type": "frontend" },
+    { "participant": "api", "from": 272, "to": 1030, "type": "backend" },
+    { "participant": "guard", "from": 331, "to": 373, "type": "security" },
+    { "participant": "controller", "from": 387, "to": 515, "type": "backend" },
+    { "participant": "usecase", "from": 444, "to": 488, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Transport facts",
+      "items": [
+        "Domain calls pass the contract response type as a generic with a literal path string; the compiler checks shapes, not route existence",
+        "baseURL is runtime config `${apiBaseURL}/v${apiVersion}`; credentials: include sends the HttpOnly auth cookies",
+        "Default headers carry market context and x-category-identity-generation"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Auth recovery branch",
+      "items": [
+        "Only ACCESS_TOKEN_EXPIRED and ACCESS_TOKEN_MISSING trigger refresh",
+        "One single-flight POST /v1/auth/refresh is shared by concurrent browser requests, then the original request is retried once",
+        "Every other 401 and every 403 rethrows without refresh"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Category branch",
+      "items": [
+        "API interceptor rejects a mismatched x-category-identity-generation with 409 CATEGORY_IDENTITY_GENERATION_MISMATCH",
+        "shouldRetryTransport disables ofetch retries for category-bearing paths so the 409 surfaces once",
+        "/me/addresses is not category-bearing, so the interceptor check shown on dispatch applies only to matching paths"
+      ]
+    }
+  ]
+}

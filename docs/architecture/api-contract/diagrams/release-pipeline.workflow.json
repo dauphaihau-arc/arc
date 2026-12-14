@@ -1,0 +1,259 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "API contract release pipeline",
+    "output": "release-pipeline.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": { "label": "Developer action" },
+        "backend": { "label": "Build or script" },
+        "database": { "label": "Committed artifact" },
+        "security": { "label": "Gate or decision" },
+        "cloud": { "label": "Registry publish" },
+        "external": { "label": "Cross-repo event" },
+        "messagebus": { "label": "Warning outcome" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "authoring", "label": "Authoring" },
+    { "id": "api_build", "label": "API build" },
+    { "id": "api_ci", "label": "API CI + packaging" },
+    { "id": "publish", "label": "Publish workflow" },
+    { "id": "gates", "label": "Contract gates" },
+    { "id": "registry", "label": "npm registry" },
+    { "id": "web", "label": "Web repository" },
+    { "id": "failures", "label": "Failure outcomes", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "author", "label": "Author + generate", "fromCol": 0, "toCol": 1 },
+    { "id": "verify", "label": "Verify + package", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "release", "label": "Gate + release", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+  ],
+  "groups": [
+    { "id": "preview_only", "label": "Preview only", "lane": "publish", "fromCol": 4, "toCol": 4, "variant": "dashed" },
+    { "id": "stable_only", "label": "Stable only", "lane": "web", "fromCol": 5, "toCol": 5, "variant": "emphasis" },
+    { "id": "failure_paths", "label": "Failure outcomes", "lane": "failures", "fromCol": 2, "toCol": 5, "variant": "security" }
+  ],
+  "mainPath": [
+    "author",
+    "nest_build",
+    "spec_generate",
+    "commit_spec",
+    "ci_check",
+    "spec_package",
+    "tarball_assert",
+    "channel",
+    "oasdiff",
+    "refuse",
+    "publish",
+    "dispatch"
+  ],
+  "nodes": [
+    {
+      "id": "author",
+      "lane": "authoring",
+      "col": 0,
+      "type": "frontend",
+      "label": "Edit API contract",
+      "sublabel": "DTOs + controllers",
+      "tag": "@nestjs/swagger"
+    },
+    {
+      "id": "nest_build",
+      "lane": "api_build",
+      "col": 0,
+      "type": "backend",
+      "label": "`nest build`",
+      "sublabel": "Swagger CLI plugin",
+      "tag": "build-time only"
+    },
+    {
+      "id": "spec_generate",
+      "lane": "api_build",
+      "col": 1,
+      "type": "backend",
+      "label": "`spec:generate`",
+      "sublabel": "Nest preview mode boot",
+      "tag": "no DB connections"
+    },
+    {
+      "id": "commit_spec",
+      "lane": "api_build",
+      "col": 2,
+      "type": "database",
+      "label": "Commit `openapi.json`",
+      "sublabel": "apps/api/api/openapi.json",
+      "tag": "committed artifact"
+    },
+    {
+      "id": "ci_check",
+      "lane": "api_ci",
+      "col": 2,
+      "type": "security",
+      "label": "Spec drift gate",
+      "sublabel": "`pnpm spec:generate -- --check`",
+      "tag": "CI blocking"
+    },
+    {
+      "id": "spec_package",
+      "lane": "api_ci",
+      "col": 3,
+      "type": "backend",
+      "label": "`spec:package`",
+      "sublabel": "`sync-api-spec-package.ts`",
+      "tag": "byte-for-byte copy"
+    },
+    {
+      "id": "tarball_assert",
+      "lane": "publish",
+      "col": 3,
+      "type": "security",
+      "label": "Assert tarball contents",
+      "sublabel": "openapi.json + package.json",
+      "tag": "publish workflow"
+    },
+    {
+      "id": "channel",
+      "lane": "gates",
+      "col": 3,
+      "type": "security",
+      "label": "Compute release channel",
+      "sublabel": "production | integration/**",
+      "tag": "branch rule"
+    },
+    {
+      "id": "preview_apply",
+      "lane": "publish",
+      "col": 4,
+      "type": "backend",
+      "label": "Apply preview version",
+      "sublabel": "`<target>-<slug>.<run>.<attempt>`",
+      "tag": "preview only"
+    },
+    {
+      "id": "oasdiff",
+      "lane": "gates",
+      "col": 4,
+      "type": "security",
+      "label": "Breaking-change gate",
+      "sublabel": "`oasdiff breaking --fail-on ERR`",
+      "tag": "major must increase"
+    },
+    {
+      "id": "refuse",
+      "lane": "registry",
+      "col": 4,
+      "type": "security",
+      "label": "Refuse overwrite",
+      "sublabel": "published version check",
+      "tag": "version guard"
+    },
+    {
+      "id": "publish",
+      "lane": "registry",
+      "col": 5,
+      "type": "cloud",
+      "label": "`npm publish`",
+      "sublabel": "GitHub npm registry",
+      "tag": "latest or preview tag"
+    },
+    {
+      "id": "dispatch",
+      "lane": "web",
+      "col": 5,
+      "type": "external",
+      "label": "Dispatch contract update",
+      "sublabel": "`api-spec-published`",
+      "tag": "stable only"
+    },
+    {
+      "id": "dispatch_warn",
+      "lane": "publish",
+      "col": 5,
+      "type": "messagebus",
+      "label": "Warn, exit 0",
+      "sublabel": "`::warning::` on dispatch failure",
+      "tag": "published version cannot retry"
+    },
+    {
+      "id": "spec_drift",
+      "lane": "failures",
+      "col": 2,
+      "type": "security",
+      "label": "Spec drift",
+      "sublabel": "committed spec stale",
+      "tag": "CI fails"
+    },
+    {
+      "id": "breaking_err",
+      "lane": "failures",
+      "col": 4,
+      "type": "security",
+      "label": "Breaking change blocked",
+      "sublabel": "ERR without major bump",
+      "tag": "oasdiff fails"
+    },
+    {
+      "id": "version_exists",
+      "lane": "failures",
+      "col": 5,
+      "type": "security",
+      "label": "Version already published",
+      "sublabel": "overwrite refused",
+      "tag": "job fails"
+    }
+  ],
+  "edges": [
+    { "id": "author-build", "from": "author", "to": "nest_build", "variant": "default" },
+    { "id": "build-generate", "from": "nest_build", "to": "spec_generate", "variant": "default" },
+    { "id": "generate-commit", "from": "spec_generate", "to": "commit_spec", "variant": "default" },
+    { "id": "commit-check", "from": "commit_spec", "to": "ci_check", "variant": "default" },
+    { "id": "check-package", "from": "ci_check", "to": "spec_package", "label": "passes", "variant": "emphasis" },
+    { "id": "check-drift", "from": "ci_check", "to": "spec_drift", "label": "drift detected", "variant": "security", "role": "error" },
+    { "id": "package-tarball", "from": "spec_package", "to": "tarball_assert", "variant": "default" },
+    { "id": "tarball-channel", "from": "tarball_assert", "to": "channel", "variant": "default" },
+    { "id": "channel-preview", "from": "channel", "to": "preview_apply", "label": "integration/** preview", "variant": "dashed", "role": "branch" },
+    { "id": "channel-stable", "from": "channel", "to": "oasdiff", "label": "production → latest", "variant": "emphasis" },
+    { "id": "preview-gate", "from": "preview_apply", "to": "oasdiff", "label": "same gates", "variant": "dashed", "role": "branch" },
+    { "id": "oasdiff-refuse", "from": "oasdiff", "to": "refuse", "label": "passes", "variant": "emphasis" },
+    { "id": "oasdiff-fail", "from": "oasdiff", "to": "breaking_err", "label": "ERR, major not bumped", "variant": "security", "role": "error" },
+    { "id": "refuse-publish", "from": "refuse", "to": "publish", "label": "version unused", "variant": "emphasis" },
+    { "id": "refuse-exists", "from": "refuse", "to": "version_exists", "label": "already published", "variant": "security", "role": "error" },
+    { "id": "publish-dispatch", "from": "publish", "to": "dispatch", "label": "stable only", "variant": "emphasis" },
+    { "id": "dispatch-fail", "from": "dispatch", "to": "dispatch_warn", "label": "POST fails", "variant": "dashed", "role": "branch" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Source of truth",
+      "items": [
+        "`@nestjs/swagger` CLI plugin runs only during `nest build`",
+        "`spec:generate` boots compiled `app.module.js` in Nest preview mode with no Postgres, Redis, or Mongo dialed",
+        "CI checks committed `apps/api/api/openapi.json` with `pnpm spec:generate -- --check`"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Package and channels",
+      "items": [
+        "`pnpm spec:package` copies the spec byte-for-byte into `@dauphaihau-arc/api-spec`",
+        "Tarball ships exactly `openapi.json` and `package.json`",
+        "`production` uses manifest version under `latest`; `integration/<feature>` uses `<target>-<slug>.<run>.<attempt>` under a per-feature dist-tag",
+        "Versions are bumped by hand: patch for descriptions/examples, minor for additive, major for breaking or newly required"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Gates, dispatch, and warnings",
+      "items": [
+        "Breakage gate runs `oasdiff breaking` against last published tarball spec; ERR changes fail unless candidate major is strictly greater than baseline major",
+        "Refuse to overwrite any already-published version",
+        "Stable, non-`dry_run` releases dispatch `api-spec-published` to `dauphaihau-arc/web` with secret `WEB_CONTRACT_DISPATCH_TOKEN`; previews never dispatch",
+        "Dispatch failure emits `::warning::` and exits 0 because the published version cannot be retried"
+      ]
+    }
+  ]
+}
