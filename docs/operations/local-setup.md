@@ -19,8 +19,8 @@ cd arc
 ```
 
 `apps/api` and `apps/web` are independent Git checkouts ignored by the parent
-workspace, cloned at the commits recorded in `.pins/`. Commit and pull inside
-each app directory; move a pin with `git -C apps/api rev-parse HEAD > .pins/api`.
+workspace and cloned on their default branches; rerun `./scripts/clone-apps` to
+fast-forward them when they are clean. Commit and pull inside each app directory.
 
 ## Local URLs
 

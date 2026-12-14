@@ -4,18 +4,17 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 clone_app() {
-  local name="$1" url="$2" ref dest
-  ref="$(tr -d '[:space:]' < "$ROOT_DIR/.pins/$name")"
+  local name="$1" url="$2" dest
   dest="$ROOT_DIR/apps/$name"
 
-  if [[ ! -d "$dest/.git" ]]; then
-    rm -rf "$dest"
-    git init -q "$dest"
-    git -C "$dest" remote add origin "$url"
+  if [[ -d "$dest/.git" ]]; then
+    git -C "$dest" fetch -q --depth 1 origin
+    git -C "$dest" merge -q --ff-only FETCH_HEAD
+    return
   fi
 
-  git -C "$dest" fetch -q --depth 1 origin "$ref"
-  git -C "$dest" checkout -q FETCH_HEAD
+  rm -rf "$dest"
+  git clone -q --depth 1 "$url" "$dest"
 }
 
 clone_app api "https://github.com/dauphaihau-arc/api.git"

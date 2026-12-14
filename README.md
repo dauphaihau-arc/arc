@@ -71,7 +71,7 @@ For technical implementation details, see:
 ## Engineering
 
 - **API contract** - the API authors one OpenAPI spec, generated in preview mode and committed, published as `@dauphaihau-arc/api-spec`, and compiled into committed frontend types; both repositories fail CI when the spec or generated types drift. [ADR 0007](./docs/adr/0007-the-api-contract-is-a-published-spec-package.md)
-- **CI and verification** - `./scripts/verify` runs focused or full checks (`api`, `spec`, `api-types`, `architecture`, `web`, `seller`, `admin`, `storefront`, `inventory`); [CI](./.github/workflows/verify.yml) runs `spec`, `permissions`, and `api-types` on every pull request and production push so the API and web commits recorded in `.pins/` and their generated artifacts stay consistent.
+- **CI and verification** - the API and web repositories run their own CI; this workspace runs `./scripts/verify` locally for focused or full checks (`api`, `spec`, `api-types`, `architecture`, `web`, `seller`, `admin`, `storefront`, `inventory`).
 - **Decision records** - accepted architecture decisions live in [docs/adr](./docs/adr).
 - **Localization** - Storefront Language, Buyer Language Preference, Order Language, and buyer Outbound Message catalogs are documented in [Localization and Storefront Language](./docs/domain/localization/CONTEXT.md) and [ADR 0009](./docs/adr/0009-outbound-messages-use-recipient-language.md).
 - **Agent harness** - repository routers, focused per-area guidance, and `tools/agent/repo-map` keep agent-assisted changes scoped. [Harness engineering](./docs/architecture/harness-engineering.md)
@@ -91,7 +91,7 @@ cd arc
 ./scripts/clone-apps
 ```
 
-`./scripts/clone-apps` clones `apps/api` and `apps/web` as independent Git checkouts at the commits recorded in `.pins/`.
+`./scripts/clone-apps` clones `apps/api` and `apps/web` as independent Git checkouts on their default branches.
 
 - [Local setup](./docs/operations/local-setup.md) - install dependencies, seed demo data, and run the API, storefront, and seller app locally.
 
