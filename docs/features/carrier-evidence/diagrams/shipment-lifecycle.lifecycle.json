@@ -1,0 +1,139 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Shipment Lifecycle After Carrier Evidence",
+    "output": "shipment-lifecycle.html",
+    "quality_profile": "showcase"
+  },
+  "mainPath": [
+    "prepared",
+    "dispatched",
+    "in_transit",
+    "delivered"
+  ],
+  "states": [
+    {
+      "id": "prepared",
+      "type": "start",
+      "label": "Prepared",
+      "sublabel": "quantities and tracking recorded",
+      "tag": "seller or label",
+      "step": "01"
+    },
+    {
+      "id": "dispatched",
+      "type": "active",
+      "label": "Dispatched",
+      "sublabel": "seller declared handover",
+      "tag": "seller evidence",
+      "step": "02"
+    },
+    {
+      "id": "in_transit",
+      "type": "active",
+      "label": "In transit",
+      "sublabel": "carrier scan arrived",
+      "tag": "carrier evidence",
+      "step": "03"
+    },
+    {
+      "id": "delivered",
+      "type": "success",
+      "label": "Delivered",
+      "sublabel": "carrier confirmed delivery",
+      "tag": "completes order",
+      "step": "04"
+    },
+    {
+      "id": "voided",
+      "type": "failure",
+      "label": "Voided",
+      "sublabel": "history retained, quantities released",
+      "tag": "terminal"
+    },
+    {
+      "id": "unobservable",
+      "type": "waiting",
+      "label": "Dispatched, unobserved",
+      "sublabel": "other carrier sends no evidence",
+      "tag": "no scans"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "prepared-dispatched",
+      "from": "prepared",
+      "to": "dispatched",
+      "label": "handover declared"
+    },
+    {
+      "id": "dispatched-in_transit",
+      "from": "dispatched",
+      "to": "in_transit",
+      "label": "PICKED_UP / IN_TRANSIT / OUT_FOR_DELIVERY"
+    },
+    {
+      "id": "in_transit-delivered",
+      "from": "in_transit",
+      "to": "delivered",
+      "label": "DELIVERED"
+    },
+    {
+      "id": "dispatched-delivered",
+      "from": "dispatched",
+      "to": "delivered",
+      "label": "DELIVERED without transit"
+    },
+    {
+      "id": "prepared-voided",
+      "from": "prepared",
+      "to": "voided",
+      "label": "label refund or order cancel",
+      "variant": "security"
+    },
+    {
+      "id": "dispatched-voided",
+      "from": "dispatched",
+      "to": "voided",
+      "label": "label refund before first scan",
+      "variant": "security"
+    },
+    {
+      "id": "prepared-unobservable",
+      "from": "prepared",
+      "to": "unobservable",
+      "label": "Other carrier handover",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Two Kinds of Evidence",
+      "items": [
+        "Seller writes dispatch once, as a Handover Declaration",
+        "Carrier Evidence owns every later status",
+        "Seller cannot set in-transit or delivered"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Status Never Regresses",
+      "items": [
+        "Duplicate and out-of-order scans are stored or ignored",
+        "A lower-ranked event never rewrites later progress",
+        "Delivery completes the Order and releases Seller Payable"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Void Releases Quantities",
+      "items": [
+        "Refund before the first scan voids the label and shipment",
+        "History stays visible to the seller",
+        "The released quantities can be prepared again"
+      ]
+    }
+  ]
+}

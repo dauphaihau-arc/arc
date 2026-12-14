@@ -1,0 +1,219 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Order Refund Lifecycle",
+    "output": "refund-lifecycle.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "mainPath": [
+    "requested",
+    "acknowledged",
+    "succeeded"
+  ],
+  "states": [
+    {
+      "id": "requested",
+      "type": "start",
+      "label": "Refund Requested",
+      "sublabel": "pending · no provider id",
+      "tag": "pending",
+      "step": "01"
+    },
+    {
+      "id": "acknowledged",
+      "type": "waiting",
+      "label": "Provider Acknowledged",
+      "sublabel": "pending · provider id recorded",
+      "tag": "pending",
+      "step": "02"
+    },
+    {
+      "id": "succeeded",
+      "type": "success",
+      "label": "Refund Succeeded",
+      "sublabel": "outbox order.refunded written",
+      "tag": "settled",
+      "step": "03"
+    },
+    {
+      "id": "reconciling",
+      "type": "active",
+      "label": "Reconcile Sweep",
+      "sublabel": "worker · pending > 10 min",
+      "tag": "recovery"
+    },
+    {
+      "id": "failed",
+      "type": "failure",
+      "label": "Refund Failed",
+      "sublabel": "no money event emitted",
+      "tag": "terminal"
+    },
+    {
+      "id": "not_required",
+      "type": "neutral",
+      "label": "Not Required",
+      "sublabel": "operator waiver · no provider call",
+      "tag": "terminal"
+    },
+    {
+      "id": "order_refunded",
+      "type": "success",
+      "label": "Order Refunded",
+      "sublabel": "order.status = refunded",
+      "tag": "projection"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "requested-acknowledged",
+      "from": "requested",
+      "to": "acknowledged",
+      "label": "create ack",
+      "variant": "emphasis"
+    },
+    {
+      "id": "acknowledged-succeeded",
+      "from": "acknowledged",
+      "to": "succeeded",
+      "label": "refund.updated",
+      "variant": "emphasis"
+    },
+    {
+      "id": "requested-succeeded",
+      "from": "requested",
+      "to": "succeeded",
+      "label": "admin mark_succeeded"
+    },
+    {
+      "id": "succeeded-order_refunded",
+      "from": "succeeded",
+      "to": "order_refunded",
+      "label": "succeeded total ≥ paid"
+    },
+    {
+      "id": "requested-failed",
+      "from": "requested",
+      "to": "failed",
+      "label": "missing intent",
+      "variant": "security"
+    },
+    {
+      "id": "acknowledged-failed",
+      "from": "acknowledged",
+      "to": "failed",
+      "label": "refund.failed / canceled",
+      "variant": "security"
+    },
+    {
+      "id": "requested-reconciling",
+      "from": "requested",
+      "to": "reconciling",
+      "label": "no provider id · 10 min",
+      "variant": "dashed"
+    },
+    {
+      "id": "acknowledged-reconciling",
+      "from": "acknowledged",
+      "to": "reconciling",
+      "label": "no event · 10 min",
+      "variant": "dashed"
+    },
+    {
+      "id": "reconciling-requested",
+      "from": "reconciling",
+      "to": "requested",
+      "label": "re-dispatch",
+      "variant": "dashed"
+    },
+    {
+      "id": "reconciling-succeeded",
+      "from": "reconciling",
+      "to": "succeeded",
+      "label": "retrieveRefund: succeeded",
+      "variant": "emphasis"
+    },
+    {
+      "id": "reconciling-failed",
+      "from": "reconciling",
+      "to": "failed",
+      "label": "retrieveRefund: failed",
+      "variant": "security"
+    },
+    {
+      "id": "failed-requested",
+      "from": "failed",
+      "to": "requested",
+      "label": "retry"
+    },
+    {
+      "id": "requested-not_required",
+      "from": "requested",
+      "to": "not_required",
+      "label": "mark_not_required",
+      "variant": "dashed"
+    },
+    {
+      "id": "acknowledged-not_required",
+      "from": "acknowledged",
+      "to": "not_required",
+      "label": "mark_not_required",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Pending Is Not Success",
+      "items": [
+        "A cancellation of a paid card order projects refund_status: pending on the Order",
+        "The refunds.create response only acknowledges the request: the refund fact stays pending",
+        "Even a succeeded create answer waits for the provider's own refund.created or refund.updated"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Event Order and Replays",
+      "items": [
+        "A refund event is matched by provider refund id, else by the Order's payment intent",
+        "That fallback is what lands an event that beats the create response",
+        "markSucceeded and markFailed update only rows still pending, so replayed events are no-ops"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Recovery",
+      "items": [
+        "A worker ticks every 5 minutes and sweeps refunds pending longer than 10 minutes",
+        "With a provider id it reads the refund and settles it",
+        "Without one it re-dispatches order.process-refund under the same idempotency key",
+        "A failed create throws, the fact stays pending, and BullMQ retries the job"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Money Handoff",
+      "items": [
+        "Only succeeded writes the order.refunded outbox event",
+        "Finance posts the reversal and debits Seller Payable from that event",
+        "failed and not_required emit no money event, so no balance moves",
+        "An operator mark_succeeded settles the pending fact itself: no provider event, same order.refunded row"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Operator Actions and Order Projection",
+      "items": [
+        "mark_succeeded and mark_failed are allowed on a canceled or refunded Order",
+        "retry is allowed only on a canceled Order whose refund is failed, and starts a new pending fact",
+        "mark_not_required waives the refund with no provider call",
+        "mark_succeeded creates the pending fact first when none exists",
+        "Order payment_details.refund_status mirrors pending, succeeded, failed or not_required",
+        "order.status becomes refunded only once the succeeded total reaches the paid amount",
+        "A partial refund leaves the Order canceled"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Seller cancels a shop order and requests a refund",
+    "output": "seller-cancel-refund.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "lanes": [
+    { "id": "seller_lane", "label": "Seller" },
+    { "id": "order_cancellation", "label": "Order cancellation" },
+    { "id": "no_refund", "label": "Stops without a refund", "variant": "exception" },
+    { "id": "async_refund", "label": "Async refund" }
+  ],
+  "phases": [
+    { "id": "request", "label": "Request", "fromCol": 0, "toCol": 1, "variant": "default" },
+    { "id": "validate_cancel", "label": "Validate + cancel", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "commit_refund", "label": "Commit + refund", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+  ],
+  "groups": [
+    { "id": "transaction", "label": "One database transaction", "lane": "order_cancellation", "fromCol": 1, "toCol": 4, "variant": "default" }
+  ],
+  "mainPath": [
+    "seller",
+    "endpoint",
+    "guards",
+    "cancel",
+    "commit",
+    "dispatch",
+    "process_refund",
+    "await_event"
+  ],
+  "nodes": [
+    {
+      "id": "seller",
+      "lane": "seller_lane",
+      "col": 0,
+      "type": "external",
+      "label": "Seller",
+      "sublabel": "PATCH order status",
+      "tag": "status = canceled",
+      "icon": "person"
+    },
+    {
+      "id": "endpoint",
+      "lane": "order_cancellation",
+      "col": 1,
+      "type": "backend",
+      "label": "Update status endpoint",
+      "sublabel": "resolves shop + order",
+      "tag": "UpdateShopOrderStatus",
+      "icon": "backend"
+    },
+    {
+      "id": "guards",
+      "lane": "order_cancellation",
+      "col": 2,
+      "type": "security",
+      "label": "Cancellation guards",
+      "sublabel": "status + shipments",
+      "tag": "Order locked FOR UPDATE",
+      "icon": "decision"
+    },
+    {
+      "id": "cancel",
+      "lane": "order_cancellation",
+      "col": 3,
+      "type": "backend",
+      "label": "cancelOrder",
+      "sublabel": "void + restore stock",
+      "tag": "refund_status = pending",
+      "icon": "backend"
+    },
+    {
+      "id": "commit",
+      "lane": "order_cancellation",
+      "col": 4,
+      "type": "database",
+      "label": "Commit",
+      "sublabel": "ORDER_STATUS_CHANGED",
+      "tag": "seller actor + reason",
+      "icon": "database"
+    },
+    {
+      "id": "dispatch",
+      "lane": "order_cancellation",
+      "col": 5,
+      "type": "messagebus",
+      "label": "After-commit tail",
+      "sublabel": "SSE + projections",
+      "tag": "dispatch refund job",
+      "icon": "messagebus"
+    },
+    {
+      "id": "noop",
+      "lane": "no_refund",
+      "col": 3,
+      "type": "backend",
+      "label": "Already canceled",
+      "sublabel": "detail returned, no refund",
+      "icon": "stop",
+      "yOffset": -95
+    },
+    {
+      "id": "reject_state",
+      "lane": "no_refund",
+      "col": 3,
+      "type": "security",
+      "label": "Not cancellable",
+      "sublabel": "not PENDING or PAID",
+      "icon": "failure",
+      "yOffset": 15
+    },
+    {
+      "id": "reject_shipped",
+      "lane": "no_refund",
+      "col": 3,
+      "type": "security",
+      "label": "Already dispatched",
+      "sublabel": "cancel refused",
+      "icon": "failure",
+      "yOffset": 125
+    },
+    {
+      "id": "no_refund",
+      "lane": "no_refund",
+      "col": 4,
+      "type": "backend",
+      "label": "No refund",
+      "sublabel": "non-card or unpaid",
+      "icon": "stop"
+    },
+    {
+      "id": "process_refund",
+      "lane": "async_refund",
+      "col": 5,
+      "type": "backend",
+      "label": "processRefund job",
+      "sublabel": "lock + pending fact",
+      "tag": "refunds.create",
+      "icon": "backend"
+    },
+    {
+      "id": "await_event",
+      "lane": "async_refund",
+      "col": 5,
+      "type": "external",
+      "label": "Await refund event",
+      "sublabel": "webhook settles the fact",
+      "tag": "separate flow",
+      "icon": "waiting",
+      "yOffset": 110
+    }
+  ],
+  "edges": [
+    { "id": "allowed", "from": "guards", "to": "cancel", "label": "allowed", "variant": "emphasis", "role": "main" },
+    { "id": "already-canceled", "from": "guards", "to": "noop", "label": "already canceled", "variant": "dashed", "role": "return" },
+    { "id": "commit-tx", "from": "cancel", "to": "commit", "label": "flush", "variant": "default", "role": "main" },
+    { "id": "job", "from": "dispatch", "to": "process_refund", "label": "order.process-refund", "variant": "dashed", "role": "async" },
+    { "id": "non-card", "from": "cancel", "to": "no_refund", "label": "non-card or unpaid", "variant": "dashed", "role": "branch" },
+    { "id": "open-tx", "from": "endpoint", "to": "guards", "variant": "default", "role": "main" },
+    { "id": "post-commit", "from": "commit", "to": "dispatch", "label": "after commit", "variant": "dashed", "role": "async" },
+    { "id": "provider-ack", "from": "process_refund", "to": "await_event", "label": "fact stays pending", "variant": "dashed", "role": "async" },
+    { "id": "request", "from": "seller", "to": "endpoint", "label": "cancel request", "variant": "emphasis", "role": "main" },
+    { "id": "shipped-refused", "from": "guards", "to": "reject_shipped", "label": "shipment dispatched", "variant": "security", "role": "error" },
+    { "id": "state-refused", "from": "guards", "to": "reject_state", "label": "not PENDING / PAID", "variant": "security", "role": "error" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Guards, all inside the lock",
+      "items": [
+        "Only status: canceled is accepted; anything else is rejected",
+        "A canceled order returns its detail and requests no refund",
+        "Only PENDING or PAID orders may be canceled",
+        "Any dispatched shipment throws SellerShippedOrderCancelNotAllowedError"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Cancellation writes",
+      "items": [
+        "Sets canceledAt, cancelReason and fulfillmentStatus = canceled",
+        "Voids only PREPARED shipments",
+        "Restores inventory and releases the stock reservation",
+        "A paid card order gets refund_status = pending + refund_requested_at"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Refund handoff",
+      "items": [
+        "Dispatch failures are logged and never fail the committed cancel",
+        "The job locks the order and reuses or creates one pending refund fact",
+        "refunds.create is keyed order-refund-<refundFactId>; only the provider id is stored",
+        "Provider outcome arrives through the refund webhook (separate diagram)"
+      ]
+    }
+  ]
+}

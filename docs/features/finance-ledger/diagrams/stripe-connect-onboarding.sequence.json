@@ -1,0 +1,385 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Stripe Connect Payout Onboarding and Status Sync",
+    "output": "stripe-connect-onboarding.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "column_fit": "spread"
+  },
+  "participants": [
+    {
+      "id": "seller",
+      "type": "external",
+      "label": "Seller",
+      "sublabel": "bank account holder"
+    },
+    {
+      "id": "portal",
+      "type": "frontend",
+      "label": "Seller portal",
+      "sublabel": "finances settings"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Finance API",
+      "sublabel": "start onboarding use case"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "Postgres",
+      "sublabel": "payout_accounts"
+    },
+    {
+      "id": "gateway",
+      "type": "backend",
+      "label": "Connect gateway",
+      "sublabel": "CONNECT_GATEWAY port"
+    },
+    {
+      "id": "stripe",
+      "type": "cloud",
+      "label": "Stripe Connect",
+      "sublabel": "Express accounts"
+    },
+    {
+      "id": "webhook",
+      "type": "messagebus",
+      "label": "Stripe webhook",
+      "sublabel": "sync payout account"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 280,
+      "label": "Start or resume"
+    },
+    {
+      "from": 288,
+      "to": 776,
+      "label": "Hosted onboarding"
+    },
+    {
+      "from": 784,
+      "to": 1140,
+      "label": "Status sync"
+    }
+  ],
+  "messages": [
+    {
+      "id": "seller-clicks",
+      "from": "seller",
+      "to": "portal",
+      "y": 170,
+      "label": "click Set up payouts",
+      "variant": "default"
+    },
+    {
+      "id": "start-onboarding",
+      "from": "portal",
+      "to": "api",
+      "y": 200,
+      "label": "POST /finance/payout-account/onboarding",
+      "variant": "emphasis",
+      "note": "country is the only field collected"
+    },
+    {
+      "id": "find-account",
+      "from": "api",
+      "to": "db",
+      "y": 255,
+      "label": "find active payout account",
+      "variant": "default",
+      "note": "reuse stored acct_…"
+    },
+    {
+      "id": "existing-row",
+      "from": "db",
+      "to": "api",
+      "y": 308,
+      "label": "row or none",
+      "variant": "return"
+    },
+    {
+      "id": "create-account",
+      "from": "api",
+      "to": "gateway",
+      "y": 340,
+      "label": "createAccount({ country, email })",
+      "variant": "emphasis",
+      "note": "only when none stored"
+    },
+    {
+      "id": "stripe-account",
+      "from": "gateway",
+      "to": "stripe",
+      "y": 390,
+      "label": "accounts.create",
+      "variant": "emphasis",
+      "note": "Express, transfers requested"
+    },
+    {
+      "id": "account-id",
+      "from": "stripe",
+      "to": "gateway",
+      "y": 445,
+      "label": "acct_…",
+      "variant": "return"
+    },
+    {
+      "id": "persist-account",
+      "from": "api",
+      "to": "db",
+      "y": 472,
+      "label": "upsert acct_…, status onboarding",
+      "variant": "emphasis",
+      "note": "flags cleared until sync"
+    },
+    {
+      "id": "create-link",
+      "from": "api",
+      "to": "gateway",
+      "y": 522,
+      "label": "createAccountLink",
+      "variant": "default"
+    },
+    {
+      "id": "stripe-link",
+      "from": "gateway",
+      "to": "stripe",
+      "y": 554,
+      "label": "accountLinks.create",
+      "variant": "default",
+      "note": "return_url, refresh_url"
+    },
+    {
+      "id": "hosted-url",
+      "from": "stripe",
+      "to": "gateway",
+      "y": 604,
+      "label": "hosted URL",
+      "variant": "return"
+    },
+    {
+      "id": "onboarding-response",
+      "from": "api",
+      "to": "portal",
+      "y": 636,
+      "label": "{ url, status }",
+      "variant": "return",
+      "note": "manual_bank: url null, active"
+    },
+    {
+      "id": "redirect",
+      "from": "portal",
+      "to": "seller",
+      "y": 691,
+      "label": "redirect browser to Stripe",
+      "variant": "emphasis"
+    },
+    {
+      "id": "kyc",
+      "from": "seller",
+      "to": "stripe",
+      "y": 722,
+      "label": "KYC, bank account, identity checks",
+      "variant": "security",
+      "note": "Stripe collects documents"
+    },
+    {
+      "id": "account-updated",
+      "from": "stripe",
+      "to": "webhook",
+      "y": 800,
+      "label": "account.updated",
+      "variant": "dashed",
+      "note": "signed platform webhook"
+    },
+    {
+      "id": "find-by-provider-id",
+      "from": "webhook",
+      "to": "db",
+      "y": 850,
+      "label": "find by provider_account_id",
+      "variant": "default",
+      "note": "unknown acct_… ignored"
+    },
+    {
+      "id": "stored-row",
+      "from": "db",
+      "to": "webhook",
+      "y": 890,
+      "label": "row",
+      "variant": "return"
+    },
+    {
+      "id": "sync-fields",
+      "from": "webhook",
+      "to": "db",
+      "y": 922,
+      "label": "update changed fields",
+      "variant": "emphasis",
+      "note": "status is derived, not copied"
+    },
+    {
+      "id": "refetch",
+      "from": "portal",
+      "to": "api",
+      "y": 972,
+      "label": "GET /finance/payout-account",
+      "variant": "default",
+      "note": "no Stripe call on GET"
+    },
+    {
+      "id": "read-row",
+      "from": "api",
+      "to": "db",
+      "y": 1014,
+      "label": "read active row",
+      "variant": "default"
+    },
+    {
+      "id": "row-result",
+      "from": "db",
+      "to": "api",
+      "y": 1048,
+      "label": "row",
+      "variant": "return"
+    },
+    {
+      "id": "account-response",
+      "from": "api",
+      "to": "portal",
+      "y": 1080,
+      "label": "status, bank name, last4",
+      "variant": "return"
+    },
+    {
+      "id": "render-status",
+      "from": "portal",
+      "to": "seller",
+      "y": 1120,
+      "label": "render payout status",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "portal",
+      "from": 164,
+      "to": 648,
+      "type": "frontend"
+    },
+    {
+      "participant": "portal",
+      "from": 678,
+      "to": 702,
+      "type": "frontend"
+    },
+    {
+      "participant": "portal",
+      "from": 962,
+      "to": 1130,
+      "type": "frontend"
+    },
+    {
+      "participant": "api",
+      "from": 194,
+      "to": 648,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 962,
+      "to": 1092,
+      "type": "backend"
+    },
+    {
+      "participant": "db",
+      "from": 248,
+      "to": 312,
+      "type": "database"
+    },
+    {
+      "participant": "db",
+      "from": 466,
+      "to": 484,
+      "type": "database"
+    },
+    {
+      "participant": "db",
+      "from": 842,
+      "to": 940,
+      "type": "database"
+    },
+    {
+      "participant": "db",
+      "from": 1008,
+      "to": 1054,
+      "type": "database"
+    },
+    {
+      "participant": "gateway",
+      "from": 334,
+      "to": 644,
+      "type": "backend"
+    },
+    {
+      "participant": "stripe",
+      "from": 384,
+      "to": 446,
+      "type": "cloud"
+    },
+    {
+      "participant": "stripe",
+      "from": 588,
+      "to": 640,
+      "type": "cloud"
+    },
+    {
+      "participant": "stripe",
+      "from": 716,
+      "to": 806,
+      "type": "cloud"
+    },
+    {
+      "participant": "webhook",
+      "from": 794,
+      "to": 940,
+      "type": "messagebus"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Arc never holds the bank number",
+      "items": [
+        "The seller supplies only the country where the bank account is held.",
+        "Stripe's hosted flow collects KYC, bank and identity documents.",
+        "The row keeps the acct_… id, capability flags, requirements, country/currency, bank name and last four."
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "One sync trigger",
+      "items": [
+        "account.updated is what writes Stripe state into the payout account row.",
+        "GET /finance/payout-account only reads Postgres; it makes no Stripe call.",
+        "A repeated event with no changed fields is a no-op."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Payable only when granted",
+      "items": [
+        "Status derives as restricted, then active, then action_required, otherwise onboarding.",
+        "Payouts are not attempted until payouts_enabled and the transfers capability are both active.",
+        "Resuming setup reuses the same Express account, so a partially finished seller keeps their acct_…."
+      ]
+    }
+  ]
+}

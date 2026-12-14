@@ -1,0 +1,453 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Shipment and label evidence schema",
+    "subtitle": "Fulfillment tables that hold parcel, timeline and purchased-label evidence",
+    "locale": "en",
+    "output": "carrier-evidence-schema.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "aggregate",
+        "label": "Group and parcels",
+        "focus": [
+          "fulfillment_groups",
+          "shipments",
+          "shipment_items"
+        ],
+        "note": "One fulfillment group per order, many Shipments, each with its own item quantities."
+      },
+      {
+        "id": "timeline",
+        "label": "Evidence timeline",
+        "focus": [
+          "shipments",
+          "shipment_updates"
+        ],
+        "note": "Every status claim is an append-only update row; carrier rows are idempotent per actor."
+      },
+      {
+        "id": "label",
+        "label": "Purchased label",
+        "focus": [
+          "shipments",
+          "shipment_labels"
+        ],
+        "note": "At most one label per Shipment, holding the carrier's priced PDF artifact."
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 80,
+    "gapY": 60
+  },
+  "entities": [
+    {
+      "id": "fulfillment_groups",
+      "label": "fulfillment_groups",
+      "tag": "fulfillment aggregate",
+      "row": 0,
+      "col": 1,
+      "width": 312,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "key": "uk"
+        },
+        {
+          "name": "shop_id",
+          "type": "uuid"
+        },
+        {
+          "name": "method",
+          "type": "varchar(30)"
+        },
+        {
+          "name": "operator",
+          "type": "varchar(30)"
+        },
+        {
+          "name": "provenance",
+          "type": "varchar(30)"
+        },
+        {
+          "name": "created_by_actor_type",
+          "type": "varchar(30) null"
+        },
+        {
+          "name": "created_by_actor_id",
+          "type": "varchar(255) null"
+        },
+        {
+          "name": "created_by_source",
+          "type": "varchar(255) null"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ]
+    },
+    {
+      "id": "shipments",
+      "label": "shipments",
+      "tag": "fulfillment aggregate",
+      "row": 1,
+      "col": 1,
+      "width": 300,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "group_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "fulfillment_groups.id"
+        },
+        {
+          "name": "order_id",
+          "type": "uuid"
+        },
+        {
+          "name": "shop_id",
+          "type": "uuid"
+        },
+        {
+          "name": "status",
+          "type": "varchar(30)"
+        },
+        {
+          "name": "carrier",
+          "type": "varchar(255) null"
+        },
+        {
+          "name": "tracking_number",
+          "type": "varchar(255) null"
+        },
+        {
+          "name": "note",
+          "type": "text null"
+        },
+        {
+          "name": "origin_countries",
+          "type": "text[]"
+        },
+        {
+          "name": "prepared_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "dispatched_at",
+          "type": "timestamptz(6) null"
+        },
+        {
+          "name": "delivered_at",
+          "type": "timestamptz(6) null"
+        },
+        {
+          "name": "voided_at",
+          "type": "timestamptz(6) null"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ]
+    },
+    {
+      "id": "shipment_items",
+      "label": "shipment_items",
+      "tag": "parcel contents",
+      "row": 2,
+      "col": 0,
+      "width": 260,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "shipment_id",
+          "type": "uuid",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "shipments.id"
+        },
+        {
+          "name": "order_item_id",
+          "type": "uuid"
+        },
+        {
+          "name": "quantity",
+          "type": "int"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ]
+    },
+    {
+      "id": "shipment_updates",
+      "label": "shipment_updates",
+      "sublabel": "carrier evidence, unique per actor",
+      "tag": "carrier evidence",
+      "row": 2,
+      "col": 1,
+      "width": 320,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "shipment_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "shipments.id"
+        },
+        {
+          "name": "status",
+          "type": "varchar(30)"
+        },
+        {
+          "name": "actor_type",
+          "type": "varchar(30)"
+        },
+        {
+          "name": "actor_id",
+          "type": "varchar(255) null"
+        },
+        {
+          "name": "source",
+          "type": "varchar(30)"
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "carrier_event_id",
+          "type": "varchar(255) null"
+        },
+        {
+          "name": "event_code",
+          "type": "varchar(64) null"
+        },
+        {
+          "name": "location",
+          "type": "varchar(255) null"
+        },
+        {
+          "name": "note",
+          "type": "text null"
+        },
+        {
+          "name": "payload",
+          "type": "jsonb null"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ]
+    },
+    {
+      "id": "shipment_labels",
+      "label": "shipment_labels",
+      "sublabel": "purchase evidence, one per Shipment",
+      "tag": "carrier evidence",
+      "row": 2,
+      "col": 2,
+      "width": 336,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "public_id",
+          "type": "varchar(32)",
+          "key": "uk"
+        },
+        {
+          "name": "shipment_id",
+          "type": "uuid",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "shipments.id"
+        },
+        {
+          "name": "order_id",
+          "type": "uuid"
+        },
+        {
+          "name": "shop_id",
+          "type": "uuid"
+        },
+        {
+          "name": "carrier",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "service",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "quote_id",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "tracking_number",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "price_minor",
+          "type": "int"
+        },
+        {
+          "name": "currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "pdf_storage_key",
+          "type": "varchar(512)"
+        },
+        {
+          "name": "status",
+          "type": "varchar(30) default 'purchased'"
+        },
+        {
+          "name": "carrier_label_id",
+          "type": "varchar(64) default ''"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "shipments_group",
+      "from": "shipments",
+      "to": "fulfillment_groups",
+      "label": "grouped into",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "items_shipment",
+      "from": "shipment_items",
+      "to": "shipments",
+      "label": "contents of",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "updates_shipment",
+      "from": "shipment_updates",
+      "to": "shipments",
+      "label": "status evidence for",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "label_shipment",
+      "from": "shipment_labels",
+      "to": "shipments",
+      "label": "label for",
+      "fromCardinality": "one",
+      "toCardinality": "one"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Keys",
+      "items": [
+        "Every table has a uuid id primary key; child rows cascade from their parent.",
+        "shipment_labels.shipment_id is unique, so a Shipment carries at most one purchased label.",
+        "shipment_items is unique on (shipment_id, order_item_id); fulfillment_groups is unique on order_id.",
+        "public_id on shipment_labels is the seller-facing identifier and is unique."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Duplicate carrier events",
+      "items": [
+        "A partial unique index on (actor_id, carrier_event_id) applies where carrier_event_id is not null.",
+        "Event ids are unique per carrier, not globally; actor_id names the carrier on carrier updates.",
+        "Seller and system updates keep carrier_event_id, event_code and location NULL, so they never collide.",
+        "The check happens on write: a repeated event id is acknowledged without a second row."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Denormalized ownership",
+      "items": [
+        "shipment_labels copies order_id and shop_id from its Shipment and indexes both for shop-scoped queries.",
+        "shipments repeats order_id and shop_id for the same reason; neither is a foreign key declared in these DDLs.",
+        "The label therefore remains queryable after carrier events arrive without joining the shipment."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Money is a logical key",
+      "items": [
+        "Ledger linkage uses money_event_key = label.charge:<label_id> for the charge and label.refund:<label_id> for the reversal.",
+        "That key is derived from the label id; it is not a foreign key and no finance column lives on these tables.",
+        "journal_entries, postings, ledger_accounts and outbox_events are finance-owned and deliberately absent here.",
+        "price_minor is an integer minor-unit amount in currency, the label's own frozen purchase price."
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "What this diagram can cite",
+      "items": [
+        "fulfillment_groups, shipments, shipment_items and shipment_updates cite DDL committed at the pinned revision.",
+        "shipment_labels and carrier_label_id exist only in the working tree at that revision (untracked migration and entity), so that table carries column facts without a committed source link.",
+        "shipments also declares a public_id in its entity mapping, but no migration at this revision adds that column; it is therefore not drawn."
+      ]
+    }
+  ]
+}

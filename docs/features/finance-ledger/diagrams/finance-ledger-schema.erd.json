@@ -1,0 +1,1095 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Finance ledger schema",
+    "locale": "en",
+    "output": "finance-ledger-schema.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 36,
+    "gapY": 40
+  },
+  "entities": [
+    {
+      "id": "journal_entries",
+      "label": "journal_entries",
+      "sublabel": "one immutable row per money event",
+      "tag": "double-entry ledger",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "money_event_key",
+          "type": "varchar(255)",
+          "key": "uk"
+        },
+        {
+          "name": "money_event_kind",
+          "type": "varchar(64)"
+        },
+        {
+          "name": "shop_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "shops.id"
+        },
+        {
+          "name": "currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "charge_currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "charge_amount_minor",
+          "type": "int4"
+        },
+        {
+          "name": "fx_rate",
+          "type": "text"
+        },
+        {
+          "name": "fx_rate_source",
+          "type": "varchar(100)"
+        },
+        {
+          "name": "fx_rate_effective_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "fx_rate_source_timestamp",
+          "type": "timestamptz(6)"
+        }
+      ]
+    },
+    {
+      "id": "postings",
+      "label": "postings",
+      "sublabel": "signed line of one journal entry",
+      "tag": "double-entry ledger",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "journal_entry_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "journal_entries.id"
+        },
+        {
+          "name": "ledger_account_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "ledger_accounts.id"
+        },
+        {
+          "name": "amount_minor",
+          "type": "int4"
+        }
+      ]
+    },
+    {
+      "id": "ledger_accounts",
+      "label": "ledger_accounts",
+      "sublabel": "one kind, one currency, shop-owned or platform",
+      "tag": "double-entry ledger",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "account_key",
+          "type": "varchar(160)",
+          "key": "uk"
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        },
+        {
+          "name": "currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "shop_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "shops.id"
+        }
+      ]
+    },
+    {
+      "id": "provider_fees",
+      "label": "provider_fees",
+      "sublabel": "platform expense, one per provider charge",
+      "tag": "double-entry ledger",
+      "row": 3,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "provider",
+          "type": "varchar(32)"
+        },
+        {
+          "name": "provider_reference",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "amount_minor",
+          "type": "int4"
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "journal_entry_id",
+          "type": "uuid",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "journal_entries.id"
+        },
+        {
+          "name": "recorded_at",
+          "type": "timestamptz(6)"
+        }
+      ]
+    },
+    {
+      "id": "shops",
+      "label": "shops",
+      "sublabel": "owner of every seller balance",
+      "tag": "shop anchors",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "shop_name",
+          "type": "varchar(255)",
+          "key": "uk"
+        },
+        {
+          "name": "status",
+          "type": "varchar(20)"
+        },
+        {
+          "name": "public_id",
+          "type": "varchar(32)",
+          "key": "uk"
+        },
+        {
+          "name": "description",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "slug",
+          "type": "varchar(255)",
+          "key": "uk"
+        },
+        {
+          "name": "currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "timezone",
+          "type": "varchar(64)"
+        }
+      ]
+    },
+    {
+      "id": "users",
+      "label": "users",
+      "sublabel": "shop owner and caller",
+      "tag": "shop anchors",
+      "row": 3,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "email",
+          "type": "varchar(255)",
+          "key": "uk"
+        },
+        {
+          "name": "display_name",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "status",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "email_verified_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "avatar",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "version",
+          "type": "int4"
+        }
+      ]
+    },
+    {
+      "id": "settlement_currency_history",
+      "label": "settlement_currency_history",
+      "sublabel": "dated settlement currency per shop",
+      "tag": "shop finance config",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "shop_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "shops.id"
+        },
+        {
+          "name": "currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "effective_from",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "effective_to",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "previous_currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "cutover_rate",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "id": "commission_schedules",
+      "label": "commission_schedules",
+      "sublabel": "platform rate as of an instant",
+      "tag": "shop finance config",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "shop_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "shops.id"
+        },
+        {
+          "name": "effective_from",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "rate_basis_points",
+          "type": "int4"
+        }
+      ]
+    },
+    {
+      "id": "payout_settings",
+      "label": "payout_settings",
+      "sublabel": "payout opt-in, keyed by shop",
+      "tag": "shop finance config",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "shop_id",
+          "type": "uuid",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "shops.id"
+        },
+        {
+          "name": "auto_payout_enabled",
+          "type": "bool"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "auto_payout_enabled_at",
+          "type": "timestamptz(6)"
+        }
+      ]
+    },
+    {
+      "id": "payout_accounts",
+      "label": "payout_accounts",
+      "sublabel": "connected account and reported capabilities",
+      "tag": "shop finance config",
+      "row": 3,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "shop_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "shops.id"
+        },
+        {
+          "name": "provider",
+          "type": "varchar(32)"
+        },
+        {
+          "name": "country",
+          "type": "varchar(2)"
+        },
+        {
+          "name": "currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "deactivated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "provider_account_id",
+          "type": "varchar(255)",
+          "key": "uk"
+        },
+        {
+          "name": "payouts_enabled",
+          "type": "bool"
+        },
+        {
+          "name": "charges_enabled",
+          "type": "bool"
+        },
+        {
+          "name": "transfers_capability",
+          "type": "varchar(32)"
+        },
+        {
+          "name": "requirements",
+          "type": "jsonb"
+        },
+        {
+          "name": "default_currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "bank_name",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "last4",
+          "type": "varchar(4)"
+        }
+      ]
+    },
+    {
+      "id": "seller_payable_balances",
+      "label": "seller_payable_balances",
+      "sublabel": "available and pending payable per shop",
+      "tag": "payable and payout run",
+      "row": 5,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "shop_id",
+          "type": "uuid",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "shops.id"
+        },
+        {
+          "name": "currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "available_balance_minor",
+          "type": "int4"
+        },
+        {
+          "name": "pending_balance_minor",
+          "type": "int4"
+        }
+      ]
+    },
+    {
+      "id": "payout_availabilities",
+      "label": "payout_availabilities",
+      "sublabel": "one order became available",
+      "tag": "payable and payout run",
+      "row": 6,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "key": "uk"
+        },
+        {
+          "name": "shop_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "shops.id"
+        },
+        {
+          "name": "currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "amount_minor",
+          "type": "int4"
+        },
+        {
+          "name": "delivered_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "evidence",
+          "type": "jsonb"
+        }
+      ]
+    },
+    {
+      "id": "payouts",
+      "label": "payouts",
+      "sublabel": "one claimed transfer with its FX quote",
+      "tag": "payable and payout run",
+      "row": 7,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "public_id",
+          "type": "varchar(32)",
+          "key": "uk"
+        },
+        {
+          "name": "shop_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "shops.id"
+        },
+        {
+          "name": "payout_account_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "payout_accounts.id"
+        },
+        {
+          "name": "currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "amount_minor",
+          "type": "int4"
+        },
+        {
+          "name": "state",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "provider_reference",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "attempt_count",
+          "type": "int4"
+        },
+        {
+          "name": "run_day",
+          "type": "date"
+        },
+        {
+          "name": "paid_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "reason",
+          "type": "varchar(64)"
+        },
+        {
+          "name": "source",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "period_key",
+          "type": "varchar(7)"
+        },
+        {
+          "name": "quota_consumed",
+          "type": "bool"
+        },
+        {
+          "name": "requested_by_user_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "payout_number",
+          "type": "varchar(25)",
+          "key": "uk"
+        },
+        {
+          "name": "claimed_allocations",
+          "type": "jsonb"
+        },
+        {
+          "name": "source_currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "target_currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "fx_rate",
+          "type": "text"
+        },
+        {
+          "name": "target_amount_minor",
+          "type": "int8"
+        },
+        {
+          "name": "fx_fee_minor",
+          "type": "int8"
+        },
+        {
+          "name": "provider_fx_rate",
+          "type": "text"
+        },
+        {
+          "name": "transfer_currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "transfer_amount_minor",
+          "type": "int8"
+        }
+      ]
+    },
+    {
+      "id": "payout_lines",
+      "label": "payout_lines",
+      "sublabel": "one order discharged by a payout",
+      "tag": "payable and payout run",
+      "row": 8,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "payout_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "payouts.id"
+        },
+        {
+          "name": "order_id",
+          "type": "uuid"
+        },
+        {
+          "name": "amount_minor",
+          "type": "int4"
+        }
+      ]
+    },
+    {
+      "id": "provider_transfer_events",
+      "label": "provider_transfer_events",
+      "sublabel": "provider report of one transfer",
+      "tag": "provider evidence",
+      "row": 5,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "provider_event_id",
+          "type": "varchar(255)",
+          "key": "uk"
+        },
+        {
+          "name": "transfer_id",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "payout_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "payouts.id"
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "amount_minor",
+          "type": "int4"
+        },
+        {
+          "name": "currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "reversed_amount_minor",
+          "type": "int4"
+        },
+        {
+          "name": "destination_account_id",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz(6)"
+        }
+      ]
+    },
+    {
+      "id": "connected_payouts",
+      "label": "connected_payouts",
+      "sublabel": "provider paying a connected account",
+      "tag": "provider evidence",
+      "row": 6,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "provider_payout_id",
+          "type": "varchar(255)",
+          "key": "uk"
+        },
+        {
+          "name": "provider_account_id",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "amount_minor",
+          "type": "int4"
+        },
+        {
+          "name": "currency",
+          "type": "varchar(3)"
+        },
+        {
+          "name": "arrival_date",
+          "type": "date"
+        },
+        {
+          "name": "failure_code",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz(6)"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "shops_users",
+      "from": "shops",
+      "to": "users",
+      "label": "owner",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "journal_entries_shops",
+      "from": "journal_entries",
+      "to": "shops",
+      "label": "shop",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "toOptional": true
+    },
+    {
+      "id": "ledger_accounts_shops",
+      "from": "ledger_accounts",
+      "to": "shops",
+      "label": "shop",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "toOptional": true
+    },
+    {
+      "id": "postings_journal_entries",
+      "from": "postings",
+      "to": "journal_entries",
+      "label": "line",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "postings_ledger_accounts",
+      "from": "postings",
+      "to": "ledger_accounts",
+      "label": "posts",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "provider_fees_journal_entries",
+      "from": "provider_fees",
+      "to": "journal_entries",
+      "label": "expense",
+      "fromCardinality": "one",
+      "toCardinality": "one"
+    },
+    {
+      "id": "settlement_currency_history_shops",
+      "from": "settlement_currency_history",
+      "to": "shops",
+      "label": "shop",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "commission_schedules_shops",
+      "from": "commission_schedules",
+      "to": "shops",
+      "label": "shop",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "payout_settings_shops",
+      "from": "payout_settings",
+      "to": "shops",
+      "label": "shop",
+      "fromCardinality": "one",
+      "toCardinality": "one"
+    },
+    {
+      "id": "payout_accounts_shops",
+      "from": "payout_accounts",
+      "to": "shops",
+      "label": "shop",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromSide": "top",
+      "toSide": "right"
+    },
+    {
+      "id": "seller_payable_balances_shops",
+      "from": "seller_payable_balances",
+      "to": "shops",
+      "label": "shop",
+      "fromCardinality": "one",
+      "toCardinality": "one"
+    },
+    {
+      "id": "payout_availabilities_shops",
+      "from": "payout_availabilities",
+      "to": "shops",
+      "label": "shop",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "payouts_shops",
+      "from": "payouts",
+      "to": "shops",
+      "label": "shop",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "payouts_payout_accounts",
+      "from": "payouts",
+      "to": "payout_accounts",
+      "label": "via",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "toOptional": true
+    },
+    {
+      "id": "payouts_users",
+      "from": "payouts",
+      "to": "users",
+      "label": "by",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "toOptional": true
+    },
+    {
+      "id": "payout_lines_payouts",
+      "from": "payout_lines",
+      "to": "payouts",
+      "label": "claim",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "provider_transfer_events_payouts",
+      "from": "provider_transfer_events",
+      "to": "payouts",
+      "label": "transfer",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "toOptional": true
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "ledger_accounts.kind",
+      "items": [
+        "platform_clearing — provider balance on its way in",
+        "platform_commission — platform take-rate revenue",
+        "platform_fee — provider fee expense; provider_fees.journal_entry_id is unique",
+        "fx_position — platform counterpart when a payout converts currency; platform-level, so shop_id is null",
+        "seller_payable — what one shop is owed"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Payout FX columns",
+      "items": [
+        "amount_minor + currency — shop Settlement Currency the ledger discharges",
+        "transfer_currency + transfer_amount_minor — platform provider-balance transfer, frozen at claim",
+        "source_currency → target_currency + fx_rate — claim-time conversion, rate stored as text",
+        "target_amount_minor + provider_fx_rate — provider authority written on settle",
+        "fx_fee_minor — disclosed conversion fee, 0 on new rows"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Composite and partial keys",
+      "items": [
+        "provider_fees (provider, provider_reference) unique; one fee, one journal entry",
+        "payouts (shop_id, period_key) unique per source while quota_consumed; one pending payout per shop",
+        "payout_lines (payout_id, order_id) unique",
+        "settlement_currency_history and commission_schedules: (shop_id, effective_from) unique",
+        "payout_accounts: one open row per shop, partial unique on shop_id where deactivated_at is null"
+      ]
+    }
+  ]
+}

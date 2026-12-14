@@ -1,0 +1,278 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Manual Withdrawal: Seller Requests a Payout",
+    "output": "manual-withdraw.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "seller",
+      "type": "external",
+      "label": "Seller",
+      "sublabel": "shop owner"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Finances UI",
+      "sublabel": "balance + withdraw"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Finance API",
+      "sublabel": "manual payout"
+    },
+    {
+      "id": "settings",
+      "type": "database",
+      "label": "Payout Settings",
+      "sublabel": "per-shop policy"
+    },
+    {
+      "id": "state",
+      "type": "database",
+      "label": "Payout State",
+      "sublabel": "claim + payable"
+    },
+    {
+      "id": "gateway",
+      "type": "cloud",
+      "label": "PayoutGateway",
+      "sublabel": "Stripe transfer (Connect)"
+    },
+    {
+      "id": "ledger",
+      "type": "database",
+      "label": "Ledger",
+      "sublabel": "payout postings"
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 360,
+      "label": "Read allowance"
+    },
+    {
+      "from": 405,
+      "to": 580,
+      "label": "Request + quota"
+    },
+    {
+      "from": 620,
+      "to": 870,
+      "label": "Guards"
+    },
+    {
+      "from": 910,
+      "to": 1180,
+      "label": "Transfer + settle"
+    }
+  ],
+  "messages": [
+    {
+      "id": "open-finances",
+      "from": "seller",
+      "to": "ui",
+      "y": 170,
+      "label": "open finances",
+      "variant": "default"
+    },
+    {
+      "id": "settings-request",
+      "from": "ui",
+      "to": "api",
+      "y": 200,
+      "label": "GET payout-settings",
+      "variant": "default"
+    },
+    {
+      "id": "read-allowance",
+      "from": "api",
+      "to": "settings",
+      "y": 230,
+      "label": "read manual allowance",
+      "variant": "default"
+    },
+    {
+      "id": "allowance-value",
+      "from": "settings",
+      "to": "api",
+      "y": 260,
+      "label": "quota · day · unlimited?",
+      "variant": "return"
+    },
+    {
+      "id": "read-payable",
+      "from": "api",
+      "to": "state",
+      "y": 290,
+      "label": "read net available",
+      "variant": "default"
+    },
+    {
+      "id": "payable-value",
+      "from": "state",
+      "to": "api",
+      "y": 320,
+      "label": "available − not yet available",
+      "variant": "return"
+    },
+    {
+      "id": "settings-response",
+      "from": "api",
+      "to": "ui",
+      "y": 350,
+      "label": "quota left · day 15 · balance",
+      "variant": "return",
+      "note": "A null quota means the unlimited flag is on."
+    },
+    {
+      "id": "withdraw-request",
+      "from": "seller",
+      "to": "ui",
+      "y": 415,
+      "label": "withdraw now · optional amount",
+      "variant": "emphasis"
+    },
+    {
+      "id": "manual-post",
+      "from": "ui",
+      "to": "api",
+      "y": 445,
+      "label": "POST /payouts/manual",
+      "variant": "emphasis",
+      "note": "An omitted amount withdraws the whole net available balance."
+    },
+    {
+      "id": "quota-check",
+      "from": "api",
+      "to": "state",
+      "y": 510,
+      "label": "manual claim used this month?",
+      "variant": "default"
+    },
+    {
+      "id": "quota-result",
+      "from": "state",
+      "to": "api",
+      "y": 540,
+      "label": "free · or already used",
+      "variant": "return"
+    },
+    {
+      "id": "refuse-used",
+      "from": "api",
+      "to": "ui",
+      "y": 570,
+      "label": "refuse · allowance used",
+      "variant": "security",
+      "note": "Skipped when PAYOUT_MANUAL_WITHDRAWAL_UNLIMITED=true or 1."
+    },
+    {
+      "id": "account-check",
+      "from": "api",
+      "to": "state",
+      "y": 630,
+      "label": "usable payout account?",
+      "variant": "default"
+    },
+    {
+      "id": "account-result",
+      "from": "state",
+      "to": "api",
+      "y": 660,
+      "label": "usable · or none",
+      "variant": "return"
+    },
+    {
+      "id": "refuse-account",
+      "from": "api",
+      "to": "ui",
+      "y": 690,
+      "label": "refuse · no usable account",
+      "variant": "security",
+      "note": "Nothing is written: a manual request leaves no Blocked Payout."
+    },
+    {
+      "id": "claim-month",
+      "from": "api",
+      "to": "state",
+      "y": 750,
+      "label": "claim this UTC month",
+      "variant": "emphasis",
+      "note": "Amount must be positive and ≤ net available."
+    },
+    {
+      "id": "claim-result",
+      "from": "state",
+      "to": "api",
+      "y": 830,
+      "label": "claimed · pending · used",
+      "variant": "return"
+    },
+    {
+      "id": "refuse-pending",
+      "from": "api",
+      "to": "ui",
+      "y": 860,
+      "label": "refuse · payout still pending",
+      "variant": "security",
+      "note": "A pending transfer blocks a second request for the shop."
+    },
+    {
+      "id": "send-transfer",
+      "from": "api",
+      "to": "gateway",
+      "y": 920,
+      "label": "send transfer",
+      "variant": "emphasis",
+      "note": "PAYOUT_PROVIDER picks the adapter: stripe_connect or manual_bank."
+    },
+    {
+      "id": "provider-reference",
+      "from": "gateway",
+      "to": "api",
+      "y": 1000,
+      "label": "provider reference",
+      "variant": "return",
+      "note": "public_id is the idempotency key; the transfer tr_… sets the final amount."
+    },
+    {
+      "id": "append-ledger",
+      "from": "api",
+      "to": "ledger",
+      "y": 1080,
+      "label": "append payout.paid",
+      "variant": "emphasis"
+    },
+    {
+      "id": "discharge",
+      "from": "api",
+      "to": "state",
+      "y": 1110,
+      "label": "discharge available",
+      "variant": "emphasis"
+    },
+    {
+      "id": "paid-response",
+      "from": "api",
+      "to": "ui",
+      "y": 1140,
+      "label": "paid · manual",
+      "variant": "return"
+    },
+    {
+      "id": "quota-refresh",
+      "from": "ui",
+      "to": "seller",
+      "y": 1170,
+      "label": "quota used · receive funds",
+      "variant": "return"
+    }
+  ]
+}

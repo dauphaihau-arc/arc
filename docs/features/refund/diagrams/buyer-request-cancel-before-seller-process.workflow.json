@@ -1,0 +1,232 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Buyer Cancels a Paid Order Before Fulfillment",
+    "output": "buyer-request-cancel-before-seller-process.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "lanes": [
+    { "id": "buyer_lane", "label": "Buyer" },
+    { "id": "order_service", "label": "Order Service" },
+    { "id": "refusals", "label": "Refusals & Races", "variant": "exception" },
+    { "id": "refund_handoff", "label": "Refund Handoff" },
+    { "id": "seller_fulfillment", "label": "Seller Fulfillment" }
+  ],
+  "phases": [
+    { "id": "request_lock", "label": "Request + lock", "fromCol": 0, "toCol": 1, "variant": "default" },
+    { "id": "eligibility", "label": "Eligibility gates", "fromCol": 2, "toCol": 4, "variant": "emphasis" },
+    { "id": "commit_handoff", "label": "Commit + hand off", "fromCol": 5, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": [
+    "buyer",
+    "endpoint",
+    "lock",
+    "statusGate",
+    "dispatchGate",
+    "cancelTxn",
+    "detail"
+  ],
+  "nodes": [
+    {
+      "id": "buyer",
+      "lane": "buyer_lane",
+      "col": 0,
+      "type": "external",
+      "label": "Buyer",
+      "sublabel": "paid order, wants to cancel",
+      "icon": "person"
+    },
+    {
+      "id": "detail",
+      "lane": "buyer_lane",
+      "col": 5,
+      "type": "frontend",
+      "label": "Order detail",
+      "sublabel": "canceled, refund pending",
+      "tag": "async finalization",
+      "icon": "frontend"
+    },
+    {
+      "id": "endpoint",
+      "lane": "order_service",
+      "col": 1,
+      "type": "frontend",
+      "label": "Cancel request endpoint",
+      "sublabel": "PATCH /v1/me/orders/:id/cancel-request",
+      "tag": "{ cancel_reason }",
+      "icon": "frontend"
+    },
+    {
+      "id": "lock",
+      "lane": "order_service",
+      "col": 2,
+      "type": "database",
+      "label": "Order row lock",
+      "sublabel": "PESSIMISTIC_WRITE",
+      "tag": "buyer vs seller",
+      "icon": "database"
+    },
+    {
+      "id": "statusGate",
+      "lane": "order_service",
+      "col": 3,
+      "type": "security",
+      "label": "Status gate",
+      "sublabel": "PENDING or PAID only",
+      "icon": "decision"
+    },
+    {
+      "id": "dispatchGate",
+      "lane": "order_service",
+      "col": 4,
+      "type": "security",
+      "label": "Dispatch gate",
+      "sublabel": "no shipment dispatched",
+      "tag": "seller may ship first",
+      "icon": "decision"
+    },
+    {
+      "id": "cancelTxn",
+      "lane": "order_service",
+      "col": 5,
+      "type": "backend",
+      "label": "Cancel transaction",
+      "sublabel": "cancelOrder in one transaction",
+      "tag": "no seller approval",
+      "icon": "backend"
+    },
+    {
+      "id": "statusRefused",
+      "lane": "refusals",
+      "col": 0,
+      "type": "security",
+      "label": "Status update refused",
+      "sublabel": "only canceled is accepted",
+      "icon": "failure"
+    },
+    {
+      "id": "blockedFulfill",
+      "lane": "refusals",
+      "col": 1,
+      "type": "security",
+      "label": "Fulfillment blocked",
+      "sublabel": "fulfillment command rejected",
+      "tag": "CANCELED is blocked",
+      "icon": "stop"
+    },
+    {
+      "id": "cancelNoop",
+      "lane": "refusals",
+      "col": 2,
+      "type": "security",
+      "label": "Seller cancel no-op",
+      "sublabel": "already canceled, no second refund",
+      "icon": "neutral"
+    },
+    {
+      "id": "refuseStatus",
+      "lane": "refusals",
+      "col": 3,
+      "type": "security",
+      "label": "Cancel refused",
+      "sublabel": "BuyerOrderCancelNotAllowed",
+      "tag": "status unchanged",
+      "icon": "failure"
+    },
+    {
+      "id": "refuseDispatch",
+      "lane": "refusals",
+      "col": 4,
+      "type": "security",
+      "label": "Cancel refused",
+      "sublabel": "shipment already dispatched",
+      "tag": "no refund starts",
+      "icon": "failure"
+    },
+    {
+      "id": "refundJob",
+      "lane": "refund_handoff",
+      "col": 5,
+      "type": "messagebus",
+      "label": "Refund handoff",
+      "sublabel": "order.process-refund to provider",
+      "tag": "provider path elsewhere",
+      "icon": "messagebus"
+    },
+    {
+      "id": "seller",
+      "lane": "seller_fulfillment",
+      "col": 0,
+      "type": "external",
+      "label": "Seller",
+      "sublabel": "acts after the cancel",
+      "icon": "briefcase"
+    },
+    {
+      "id": "fulfillCmd",
+      "lane": "seller_fulfillment",
+      "col": 1,
+      "type": "backend",
+      "label": "Fulfillment command",
+      "sublabel": "create group, prepare, ship",
+      "tag": "re-locks Order row",
+      "icon": "backend"
+    },
+    {
+      "id": "sellerStatus",
+      "lane": "seller_fulfillment",
+      "col": 2,
+      "type": "backend",
+      "label": "Seller status update",
+      "sublabel": "PATCH status or cancel",
+      "icon": "backend"
+    }
+  ],
+  "edges": [
+    { "id": "buyer-endpoint", "from": "buyer", "to": "endpoint", "label": "cancel_reason", "variant": "emphasis", "role": "main" },
+    { "id": "cancel-detail", "from": "cancelTxn", "to": "detail", "label": "updated order", "variant": "emphasis", "role": "main" },
+    { "id": "cancel-refund", "from": "cancelTxn", "to": "refundJob", "label": "refund requested", "variant": "dashed", "role": "async" },
+    { "id": "dispatch-cancel", "from": "dispatchGate", "to": "cancelTxn", "label": "proceed", "variant": "emphasis", "role": "main" },
+    { "id": "dispatch-refused", "from": "dispatchGate", "to": "refuseDispatch", "label": "dispatched", "variant": "security", "role": "error" },
+    { "id": "endpoint-lock", "from": "endpoint", "to": "lock", "label": "lock order", "variant": "default", "role": "main" },
+    { "id": "fulfill-blocked", "from": "fulfillCmd", "to": "blockedFulfill", "label": "CANCELED blocked", "variant": "security", "role": "error" },
+    { "id": "lock-status", "from": "lock", "to": "statusGate", "label": "status ok", "variant": "default", "role": "main" },
+    { "id": "seller-fulfill", "from": "seller", "to": "fulfillCmd", "variant": "default", "role": "branch" },
+    { "id": "seller-status", "from": "seller", "to": "sellerStatus", "variant": "default", "role": "branch" },
+    { "id": "status-dispatch", "from": "statusGate", "to": "dispatchGate", "label": "no dispatch", "variant": "default", "role": "main" },
+    { "id": "status-noop", "from": "sellerStatus", "to": "cancelNoop", "label": "already canceled", "variant": "security", "role": "branch" },
+    { "id": "status-refused", "from": "statusGate", "to": "refuseStatus", "label": "other status", "variant": "security", "role": "error" },
+    { "id": "status-refused-seller", "from": "sellerStatus", "to": "statusRefused", "label": "not canceled", "variant": "security", "role": "error" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "No seller approval step",
+      "items": [
+        "RequestOrderCancelUseCase allows PENDING or PAID and commits the cancel in one transaction.",
+        "order.status becomes canceled immediately; the seller only receives a notification.",
+        "Only PREPARED shipments are voided; dispatch history is preserved."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "What the transaction changes",
+      "items": [
+        "Sets cancelRequestedAt and the cancel reason, then releases inventory.",
+        "prepareRefundOnCancellation marks payment_details.refund_status as pending for a paid card order.",
+        "The committed order is dispatched to order.process-refund after commit: pending fact, Stripe, refund.* webhook, Finance ledger."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Race and refusal semantics",
+      "items": [
+        "Buyer cancel and seller preparation both lock the Order row; whichever commits first wins.",
+        "If the seller dispatched first, the buyer gets BuyerShippedOrderCancelNotAllowedError and no refund starts.",
+        "After a cancel, fulfillment throws OrderNotEligibleForFulfillmentError; a non-canceled status update throws SellerOrderStatusUpdateNotAllowedError; a second cancel returns early."
+      ]
+    }
+  ]
+}

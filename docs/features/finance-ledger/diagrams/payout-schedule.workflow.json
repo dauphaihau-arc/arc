@@ -1,0 +1,277 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Payout Schedule: Capability Gate to Connect Transfer",
+    "output": "payout-schedule.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Agent logic"
+        },
+        "security": {
+          "label": "Policy"
+        },
+        "messagebus": {
+          "label": "Tool action"
+        },
+        "database": {
+          "label": "Context / trace"
+        },
+        "cloud": {
+          "label": "Cloud service"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "scheduled",
+      "label": "01 / Scheduled Run"
+    },
+    {
+      "id": "claim",
+      "label": "02 / Locked Claim & Allocation"
+    },
+    {
+      "id": "gateway",
+      "label": "03 / Payout Gateway"
+    },
+    {
+      "id": "settlement",
+      "label": "04 / Settlement & Ledger"
+    },
+    {
+      "id": "denial",
+      "label": "EX / Denial & Retry",
+      "variant": "exception"
+    }
+  ],
+  "phases": [
+    {
+      "id": "decide",
+      "label": "Decide the run",
+      "fromCol": 0,
+      "toCol": 2,
+      "variant": "default"
+    },
+    {
+      "id": "claim-one",
+      "label": "Claim one shop",
+      "fromCol": 3,
+      "toCol": 4,
+      "variant": "emphasis"
+    },
+    {
+      "id": "pay-out",
+      "label": "Pay out",
+      "fromCol": 5,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "groups": [
+    {
+      "id": "bounded-retries",
+      "label": "Bounded retries and recorded outcomes",
+      "lane": "denial",
+      "fromCol": 2,
+      "toCol": 5,
+      "variant": "security"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "worker_tick",
+      "lane": "scheduled",
+      "col": 0,
+      "type": "messagebus",
+      "label": "Payout Worker",
+      "sublabel": "5-minute tick",
+      "icon": "clock"
+    },
+    {
+      "id": "run_due",
+      "lane": "scheduled",
+      "col": 1,
+      "type": "backend",
+      "label": "Run Due?",
+      "sublabel": "UTC day of month",
+      "icon": "calendar"
+    },
+    {
+      "id": "opted",
+      "lane": "scheduled",
+      "col": 2,
+      "type": "backend",
+      "label": "Opted-in Shops",
+      "sublabel": "auto payout on"
+    },
+    {
+      "id": "claim",
+      "lane": "claim",
+      "col": 3,
+      "type": "database",
+      "label": "Locked Claim",
+      "sublabel": "advisory lock",
+      "tag": "net payable"
+    },
+    {
+      "id": "transfer",
+      "lane": "gateway",
+      "col": 4,
+      "type": "cloud",
+      "label": "Provider Transfer",
+      "sublabel": "PAYOUT_PROVIDER",
+      "tag": "idempotency key"
+    },
+    {
+      "id": "settle",
+      "lane": "settlement",
+      "col": 5,
+      "type": "database",
+      "label": "Settle Payout",
+      "sublabel": "payout.paid journal",
+      "tag": "Seller Payable"
+    },
+    {
+      "id": "blocked",
+      "lane": "denial",
+      "col": 3,
+      "type": "security",
+      "label": "Blocked Payout",
+      "sublabel": "recorded, no transfer",
+      "icon": "stop"
+    },
+    {
+      "id": "retry",
+      "lane": "denial",
+      "col": 4,
+      "type": "messagebus",
+      "label": "Retry Queue",
+      "sublabel": "1m / 5m / 15m",
+      "icon": "waiting"
+    },
+    {
+      "id": "failed",
+      "lane": "denial",
+      "col": 5,
+      "type": "security",
+      "label": "Payout Failed",
+      "sublabel": "quota released only",
+      "icon": "failure"
+    }
+  ],
+  "edges": [
+    {
+      "id": "tick-due",
+      "from": "worker_tick",
+      "to": "run_due",
+      "label": "each tick",
+      "variant": "default"
+    },
+    {
+      "id": "due-shops",
+      "from": "run_due",
+      "to": "opted",
+      "label": "due today",
+      "variant": "emphasis"
+    },
+    {
+      "id": "shops-claim",
+      "from": "opted",
+      "to": "claim",
+      "label": "per shop",
+      "variant": "default",
+      "role": "main"
+    },
+    {
+      "id": "claim-transfer",
+      "from": "claim",
+      "to": "transfer",
+      "label": "net payable",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "transfer-settle",
+      "from": "transfer",
+      "to": "settle",
+      "label": "accepted",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "claim-blocked",
+      "from": "claim",
+      "to": "blocked",
+      "label": "block reason",
+      "variant": "security",
+      "role": "branch"
+    },
+    {
+      "id": "transfer-retry",
+      "from": "transfer",
+      "to": "retry",
+      "label": "provider error",
+      "variant": "dashed",
+      "role": "async"
+    },
+    {
+      "id": "retry-transfer",
+      "from": "retry",
+      "to": "transfer",
+      "label": "payout.retry",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "id": "retry-failed",
+      "from": "retry",
+      "to": "failed",
+      "label": "exhausted",
+      "variant": "security",
+      "role": "error"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Run Contract",
+      "items": [
+        "The run is due only on the configured platform UTC day of month; the 5-minute tick is not the trigger, and a missed day is not caught up.",
+        "Shops must have auto payout enabled before that day's UTC start; shops are paid independently and one failure never skips the run.",
+        "The monthly claim, not the tick, makes a shop's scheduled payout happen at most once per platform month."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Capability Gate",
+      "items": [
+        "No account → blocked; onboarding or action_required → unverified; restricted or disabled → disabled.",
+        "stripe_connect needs payouts_enabled and the transfers capability active; manual_bank is usable whenever it is active.",
+        "No currency-mismatch gate: Stripe converts into the connected account's own currency and reports the applied rate."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Gateway & Retry",
+      "items": [
+        "PAYOUT_PROVIDER selects the adapter: stripe_connect calls stripe.transfers.create with destination = connected account and returns the tr_… reference; manual_bank uses the local adapter and quotes the payout id.",
+        "A failed attempt keeps the same pending row and idempotency key; delayed payout.retry jobs wait 1m, 5m, then 15m after the inline attempt.",
+        "A third failure is terminal: the payout becomes failed, no balance moves and no journal entry is written."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Settlement",
+      "items": [
+        "Settle transitions pending → paid once, writes a single payout.paid journal entry, and discharges available Seller Payable in the shop currency.",
+        "The bank leg is Stripe's own payout schedule; manual_bank settles out of band and is matched by the payout public id.",
+        "Terminal failure releases the manual monthly quota only, not the scheduled one, and notifies the seller once."
+      ]
+    }
+  ]
+}

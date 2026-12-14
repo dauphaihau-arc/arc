@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Order Delivery: Payable Becomes Available",
+    "output": "order-delivery.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [920, 588]
+  },
+  "participants": [
+    { "id": "seller", "type": "frontend", "label": "Seller Orders", "sublabel": "shipment UI" },
+    { "id": "fulfillment", "type": "backend", "label": "Fulfillment", "sublabel": "delivery" },
+    { "id": "outbox", "type": "database", "label": "outbox", "sublabel": "durable" },
+    { "id": "worker", "type": "backend", "label": "Worker", "sublabel": "5 s tick" },
+    { "id": "ledger", "type": "database", "label": "Ledger", "sublabel": "postings" },
+    { "id": "payable", "type": "database", "label": "Payable", "sublabel": "position" },
+    { "id": "api", "type": "backend", "label": "Finance API", "sublabel": "GET payable" },
+    { "id": "ui", "type": "frontend", "label": "Finances UI", "sublabel": "refetch" }
+  ],
+  "segments": [
+    { "from": 150, "to": 330, "label": "Delivery releases the Order's payable" },
+    { "from": 340, "to": 490, "label": "Seller reads on the next finance load" }
+  ],
+  "messages": [
+    { "id": "deliver", "from": "seller", "to": "fulfillment", "y": 165, "label": "mark delivered", "variant": "emphasis" },
+    { "id": "delivered-event", "from": "fulfillment", "to": "outbox", "y": 205, "label": "order.delivered", "variant": "emphasis" },
+    { "id": "claim", "from": "worker", "to": "outbox", "y": 240, "label": "claim delivered event", "variant": "default" },
+    { "id": "read", "from": "worker", "to": "ledger", "y": 275, "label": "read paid posting", "variant": "return" },
+    { "id": "release", "from": "worker", "to": "payable", "y": 310, "label": "available += / notYet -=", "variant": "emphasis" },
+    { "id": "open", "from": "ui", "to": "api", "y": 350, "label": "GET /finance/payable", "variant": "emphasis" },
+    { "id": "query", "from": "api", "to": "payable", "y": 385, "label": "read position", "variant": "return" },
+    { "id": "row", "from": "payable", "to": "api", "y": 420, "label": "available + notYet", "variant": "return" },
+    { "id": "render", "from": "api", "to": "ui", "y": 455, "label": "moved figure", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "seller", "from": 165, "to": 172, "type": "frontend" },
+    { "participant": "fulfillment", "from": 165, "to": 210, "type": "backend" },
+    { "participant": "outbox", "from": 200, "to": 245, "type": "database" },
+    { "participant": "worker", "from": 235, "to": 315, "type": "backend" },
+    { "participant": "ledger", "from": 270, "to": 285, "type": "database" },
+    { "participant": "payable", "from": 305, "to": 317, "type": "database" },
+    { "participant": "payable", "from": 380, "to": 423, "type": "database" },
+    { "participant": "api", "from": 345, "to": 460, "type": "backend" },
+    { "participant": "ui", "from": 345, "to": 460, "type": "frontend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Trigger",
+      "items": [
+        "Fulfillment records delivery of every required unit",
+        "Only then does Finance record that Order's availability",
+        "A cash Order has no paid posting, so delivery is a no-op"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "UI Reaction",
+      "items": [
+        "Order list and detail queries refetch after the shipping action",
+        "Finance queries are not invalidated and are not polled",
+        "Available and Not yet available move on the next finance load"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Per Order, Never Per Unit",
+      "items": [
+        "Availability is decided for the whole Order",
+        "Partial delivery leaves the amount unavailable",
+        "A late paid event makes the delivery retry instead of retiring"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Localized Content Schema",
+    "locale": "en",
+    "output": "localized-content-schema.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 96,
+    "gapY": 48
+  },
+  "entities": [
+    {
+      "id": "products",
+      "label": "products",
+      "tag": "Product catalog",
+      "row": 0,
+      "col": 0,
+      "width": 250,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "category_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "categories.id"
+        },
+        {
+          "name": "title",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "slug",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "description",
+          "type": "text"
+        },
+        {
+          "name": "state",
+          "type": "text"
+        },
+        {
+          "name": "who_made",
+          "type": "text"
+        },
+        {
+          "name": "is_digital",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "id": "product_translations",
+      "label": "product_translations",
+      "tag": "Product catalog",
+      "row": 1,
+      "col": 0,
+      "width": 250,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "products.id"
+        },
+        {
+          "name": "language",
+          "type": "varchar(10)"
+        },
+        {
+          "name": "title",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "description",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "id": "categories",
+      "label": "categories",
+      "tag": "Category tree",
+      "row": 0,
+      "col": 1,
+      "width": 230,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "parent_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "categories.id"
+        },
+        {
+          "name": "public_id",
+          "type": "bigint",
+          "key": "uk"
+        },
+        {
+          "name": "slug",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "name",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "rank",
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": "category_translations",
+      "label": "category_translations",
+      "tag": "Category tree",
+      "row": 1,
+      "col": 1,
+      "width": 230,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "category_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "categories.id"
+        },
+        {
+          "name": "language",
+          "type": "varchar(10)"
+        },
+        {
+          "name": "name",
+          "type": "varchar(255)"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "product-translations",
+      "from": "products",
+      "to": "product_translations",
+      "label": "one per language",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "identifying": true
+    },
+    {
+      "id": "category-translations",
+      "from": "categories",
+      "to": "category_translations",
+      "label": "one per language",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "identifying": true
+    },
+    {
+      "id": "category-products",
+      "from": "categories",
+      "to": "products",
+      "label": "categorizes",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "fromOptional": true,
+      "toOptional": true,
+      "identifying": false
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Language-keyed",
+      "items": [
+        "Translation rows are keyed by Storefront Language, not full Locale",
+        "English reads the base product/category columns",
+        "Vietnamese falls back per field when a translation is missing"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Lifecycle",
+      "items": [
+        "Unique (record_id, language) prevents duplicate overrides",
+        "Foreign keys cascade on delete",
+        "Only en and vi pass the language check"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Deliberate omission",
+      "items": [
+        "No shop_translations table",
+        "Shop names and descriptions remain authored identity",
+        "Slugs are never translated"
+      ]
+    }
+  ]
+}

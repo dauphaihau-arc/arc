@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Buy a Label and Post Its Charge",
+    "output": "label-purchase.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "seller",
+      "type": "external",
+      "label": "Seller",
+      "sublabel": "order page"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Fulfillment API",
+      "sublabel": "quote + purchase"
+    },
+    {
+      "id": "carrier",
+      "type": "external",
+      "label": "Carrier",
+      "sublabel": "rates + labels"
+    },
+    {
+      "id": "storage",
+      "type": "cloud",
+      "label": "Storage",
+      "sublabel": "label PDF"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "shipment + label"
+    },
+    {
+      "id": "outbox",
+      "type": "messagebus",
+      "label": "Outbox",
+      "sublabel": "label.charged"
+    },
+    {
+      "id": "finance",
+      "type": "backend",
+      "label": "Finance",
+      "sublabel": "ledger + balance"
+    }
+  ],
+  "messages": [
+    {
+      "id": "rates-request",
+      "from": "seller",
+      "to": "api",
+      "y": 170,
+      "label": "get rates for package facts",
+      "variant": "emphasis"
+    },
+    {
+      "id": "carrier-rates",
+      "from": "api",
+      "to": "carrier",
+      "y": 200,
+      "label": "POST /rates"
+    },
+    {
+      "id": "rates-response",
+      "from": "carrier",
+      "to": "api",
+      "y": 230,
+      "label": "6 quoted options",
+      "variant": "return"
+    },
+    {
+      "id": "purchase",
+      "from": "seller",
+      "to": "api",
+      "y": 260,
+      "label": "buy label with quote_id",
+      "variant": "emphasis",
+      "note": "Idempotency-Key required"
+    },
+    {
+      "id": "carrier-label",
+      "from": "api",
+      "to": "carrier",
+      "y": 290,
+      "label": "POST /labels"
+    },
+    {
+      "id": "label-response",
+      "from": "carrier",
+      "to": "api",
+      "y": 320,
+      "label": "tracking + PDF",
+      "variant": "return"
+    },
+    {
+      "id": "store-pdf",
+      "from": "api",
+      "to": "storage",
+      "y": 350,
+      "label": "store PDF"
+    },
+    {
+      "id": "commit",
+      "from": "api",
+      "to": "db",
+      "y": 380,
+      "label": "one transaction: shipment, items, label, charge event",
+      "variant": "emphasis"
+    },
+    {
+      "id": "purchase-response",
+      "from": "api",
+      "to": "seller",
+      "y": 410,
+      "label": "201 prepared shipment + label",
+      "variant": "return"
+    },
+    {
+      "id": "charge-event",
+      "from": "outbox",
+      "to": "finance",
+      "y": 440,
+      "label": "label.charged",
+      "variant": "dashed"
+    },
+    {
+      "id": "post-charge",
+      "from": "finance",
+      "to": "db",
+      "y": 470,
+      "label": "journal + postings, debit available",
+      "variant": "emphasis"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "api",
+      "from": 165,
+      "to": 475,
+      "type": "backend"
+    },
+    {
+      "participant": "carrier",
+      "from": 165,
+      "to": 475,
+      "type": "external"
+    },
+    {
+      "participant": "db",
+      "from": 165,
+      "to": 475,
+      "type": "database"
+    },
+    {
+      "participant": "finance",
+      "from": 165,
+      "to": 475,
+      "type": "backend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Quote Then Buy",
+      "items": [
+        "Prices come from the carrier, in the shop Settlement Currency",
+        "Each option carries its own single-use quote_id",
+        "Rates expire 15 minutes after they are quoted"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Prepared, Not Dispatched",
+      "items": [
+        "The purchase creates the Shipment and its quantities",
+        "Handover remains the seller's separate dispatch declaration",
+        "Buyer sees carrier and tracking immediately"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Charge Is a Money Event",
+      "items": [
+        "label.charged is written in the purchase transaction",
+        "Finance debits available Seller Payable by the label price",
+        "The balance may go negative; Order money facts do not change"
+      ]
+    }
+  ]
+}

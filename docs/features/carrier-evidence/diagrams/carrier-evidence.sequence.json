@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Carrier Evidence Ingestion",
+    "output": "carrier-evidence.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "carrier",
+      "type": "external",
+      "label": "Carrier",
+      "sublabel": "signed webhook"
+    },
+    {
+      "id": "webhook",
+      "type": "backend",
+      "label": "Carrier Webhook",
+      "sublabel": "verify + route"
+    },
+    {
+      "id": "fulfillment",
+      "type": "backend",
+      "label": "Fulfillment",
+      "sublabel": "Shipment evidence"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "updates + labels"
+    },
+    {
+      "id": "order",
+      "type": "backend",
+      "label": "Order Projection",
+      "sublabel": "progress + status"
+    },
+    {
+      "id": "notify",
+      "type": "messagebus",
+      "label": "Notification",
+      "sublabel": "in-app + push"
+    },
+    {
+      "id": "parties",
+      "type": "external",
+      "label": "Buyer + Seller",
+      "sublabel": "order pages"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 225,
+      "label": "Verify + dedupe"
+    },
+    {
+      "from": 240,
+      "to": 330,
+      "label": "Record evidence"
+    },
+    {
+      "from": 335,
+      "to": 420,
+      "label": "Fan out"
+    }
+  ],
+  "messages": [
+    {
+      "id": "event",
+      "from": "carrier",
+      "to": "webhook",
+      "y": 170,
+      "label": "POST /webhooks/carrier",
+      "variant": "emphasis",
+      "note": "HMAC-SHA256 over the raw body"
+    },
+    {
+      "id": "dedupe",
+      "from": "webhook",
+      "to": "db",
+      "y": 205,
+      "label": "check (carrier, event_id)",
+      "variant": "security"
+    },
+    {
+      "id": "dedupe-result",
+      "from": "db",
+      "to": "webhook",
+      "y": 233,
+      "label": "new / duplicate",
+      "variant": "return"
+    },
+    {
+      "id": "record",
+      "from": "webhook",
+      "to": "fulfillment",
+      "y": 265,
+      "label": "record accepted event",
+      "variant": "emphasis"
+    },
+    {
+      "id": "store",
+      "from": "fulfillment",
+      "to": "db",
+      "y": 295,
+      "label": "store update, mark label used",
+      "variant": "emphasis"
+    },
+    {
+      "id": "project",
+      "from": "fulfillment",
+      "to": "order",
+      "y": 325,
+      "label": "refresh fulfillment projection"
+    },
+    {
+      "id": "fanout",
+      "from": "order",
+      "to": "notify",
+      "y": 355,
+      "label": "shipment-update event",
+      "variant": "dashed"
+    },
+    {
+      "id": "notify-parties",
+      "from": "notify",
+      "to": "parties",
+      "y": 385,
+      "label": "pickup / delivery notification",
+      "variant": "dashed"
+    },
+    {
+      "id": "ack",
+      "from": "webhook",
+      "to": "carrier",
+      "y": 415,
+      "label": "200 {}",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "webhook",
+      "from": 165,
+      "to": 420,
+      "type": "backend"
+    },
+    {
+      "participant": "fulfillment",
+      "from": 260,
+      "to": 335,
+      "type": "backend"
+    },
+    {
+      "participant": "db",
+      "from": 200,
+      "to": 305,
+      "type": "database"
+    },
+    {
+      "participant": "order",
+      "from": 315,
+      "to": 360,
+      "type": "backend"
+    },
+    {
+      "participant": "notify",
+      "from": 350,
+      "to": 390,
+      "type": "messagebus"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Signature First",
+      "items": [
+        "The raw body is verified before any command runs",
+        "A bad or missing signature is rejected with 401",
+        "Only the carrier can create Carrier Evidence"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "One Event, One Shipment",
+      "items": [
+        "Event ids are unique per carrier, not globally",
+        "Routing uses (carrier, tracking_number) among non-voided Shipments",
+        "Unknown tracking is acknowledged and ignored"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Status Resolution",
+      "items": [
+        "Duplicate events are acknowledged without effect",
+        "Stale events are stored but never regress status",
+        "First real scan marks a purchased label used"
+      ]
+    }
+  ]
+}

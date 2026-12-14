@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Paid Order: Seller Payable Is Recorded",
+    "output": "paid-order.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "pay",
+      "type": "external",
+      "label": "Pay provider",
+      "sublabel": "webhook"
+    },
+    {
+      "id": "ordering",
+      "type": "backend",
+      "label": "Ordering",
+      "sublabel": "order.paid"
+    },
+    {
+      "id": "outbox",
+      "type": "database",
+      "label": "outbox",
+      "sublabel": "durable"
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Worker",
+      "sublabel": "5 s tick"
+    },
+    {
+      "id": "ledger",
+      "type": "database",
+      "label": "Ledger",
+      "sublabel": "JE + postings"
+    },
+    {
+      "id": "payable",
+      "type": "database",
+      "label": "Payable",
+      "sublabel": "projection"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Finance API",
+      "sublabel": "GET payable"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Finances UI",
+      "sublabel": "PayableCard"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 330,
+      "label": "Server records the Money Event"
+    },
+    {
+      "from": 350,
+      "to": 520,
+      "label": "Seller reads on next page load"
+    }
+  ],
+  "messages": [
+    {
+      "id": "payment",
+      "from": "pay",
+      "to": "ordering",
+      "y": 165,
+      "label": "payment succeeded",
+      "variant": "default"
+    },
+    {
+      "id": "paid-event",
+      "from": "ordering",
+      "to": "outbox",
+      "y": 200,
+      "label": "order.paid",
+      "variant": "emphasis"
+    },
+    {
+      "id": "claim",
+      "from": "worker",
+      "to": "outbox",
+      "y": 235,
+      "label": "claim due event",
+      "variant": "default"
+    },
+    {
+      "id": "append",
+      "from": "worker",
+      "to": "ledger",
+      "y": 270,
+      "label": "append Journal Entry",
+      "variant": "default",
+      "note": "Converted once; commission frozen."
+    },
+    {
+      "id": "credit",
+      "from": "worker",
+      "to": "payable",
+      "y": 336,
+      "label": "not_yet_available += payable",
+      "variant": "emphasis"
+    },
+    {
+      "id": "open",
+      "from": "ui",
+      "to": "api",
+      "y": 370,
+      "label": "GET /finance/payable",
+      "variant": "emphasis"
+    },
+    {
+      "id": "read",
+      "from": "api",
+      "to": "payable",
+      "y": 405,
+      "label": "read position",
+      "variant": "return"
+    },
+    {
+      "id": "row",
+      "from": "payable",
+      "to": "api",
+      "y": 440,
+      "label": "available + notYet",
+      "variant": "return"
+    },
+    {
+      "id": "render",
+      "from": "api",
+      "to": "ui",
+      "y": 475,
+      "label": "two figures",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "pay",
+      "from": 165,
+      "to": 172,
+      "type": "external"
+    },
+    {
+      "participant": "ordering",
+      "from": 165,
+      "to": 205,
+      "type": "backend"
+    },
+    {
+      "participant": "outbox",
+      "from": 195,
+      "to": 240,
+      "type": "database"
+    },
+    {
+      "participant": "worker",
+      "from": 230,
+      "to": 320,
+      "type": "backend"
+    },
+    {
+      "participant": "ledger",
+      "from": 265,
+      "to": 285,
+      "type": "database"
+    },
+    {
+      "participant": "payable",
+      "from": 331,
+      "to": 343,
+      "type": "database"
+    },
+    {
+      "participant": "payable",
+      "from": 400,
+      "to": 443,
+      "type": "database"
+    },
+    {
+      "participant": "api",
+      "from": 365,
+      "to": 480,
+      "type": "backend"
+    },
+    {
+      "participant": "ui",
+      "from": 365,
+      "to": 480,
+      "type": "frontend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Trigger",
+      "items": [
+        "The provider webhook makes Ordering record payment success",
+        "Ordering writes order.paid to the shared outbox",
+        "Finance claims it with the key order.paid:<orderId>"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "UI Reaction",
+      "items": [
+        "Nothing is pushed to the open page and no polling exists",
+        "Payable updates when the Finances page mounts or refetches",
+        "PayableCard shows Available and Not yet available separately"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Scope",
+      "items": [
+        "No refunds, commission reversal, or reconciliation yet",
+        "The credit is not yet payable; delivery releases it",
+        "Provider fees never touch this figure"
+      ]
+    }
+  ]
+}

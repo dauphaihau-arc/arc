@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Storefront Localization System",
+    "subtitle": "UI language, API locale context, curated content, and localized catalog search",
+    "locale": "en",
+    "output": "storefront-localization-system.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "buyer",
+      "type": "external",
+      "label": "Buyer",
+      "sublabel": "browser",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        120,
+        60
+      ]
+    },
+    {
+      "id": "storefront",
+      "type": "frontend",
+      "label": "Storefront",
+      "sublabel": "/en or /vi",
+      "pos": [
+        230,
+        200
+      ],
+      "size": [
+        160,
+        70
+      ],
+      "tag": "Nuxt + vue-i18n"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Arc API",
+      "sublabel": "X-Locale request context",
+      "pos": [
+        460,
+        200
+      ],
+      "size": [
+        170,
+        70
+      ],
+      "tag": "en / vi resolver"
+    },
+    {
+      "id": "mongo",
+      "type": "database",
+      "label": "Catalog search",
+      "sublabel": "Mongo + Atlas",
+      "pos": [
+        720,
+        180
+      ],
+      "size": [
+        160,
+        70
+      ],
+      "tag": "localized.en / vi"
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "base + translations",
+      "pos": [
+        720,
+        340
+      ],
+      "size": [
+        160,
+        70
+      ],
+      "tag": "product / category"
+    },
+    {
+      "id": "seed",
+      "type": "backend",
+      "label": "Seed pipeline",
+      "sublabel": "validate + upsert",
+      "pos": [
+        460,
+        360
+      ],
+      "size": [
+        170,
+        70
+      ]
+    },
+    {
+      "id": "tsv",
+      "type": "database",
+      "label": "Translation TSVs",
+      "sublabel": "shared + local overrides",
+      "pos": [
+        230,
+        360
+      ],
+      "size": [
+        160,
+        70
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "browse",
+      "from": "buyer",
+      "to": "storefront",
+      "label": "HTTPS /vi",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-call",
+      "from": "storefront",
+      "to": "api",
+      "label": "JSON + X-Locale",
+      "variant": "emphasis"
+    },
+    {
+      "id": "search-read",
+      "from": "api",
+      "to": "mongo",
+      "label": "localized search",
+      "variant": "default"
+    },
+    {
+      "id": "data-read",
+      "from": "api",
+      "to": "postgres",
+      "label": "base + translation",
+      "variant": "default"
+    },
+    {
+      "id": "seed-read",
+      "from": "tsv",
+      "to": "seed",
+      "label": "TSV rows",
+      "variant": "dashed"
+    },
+    {
+      "id": "seed-write",
+      "from": "seed",
+      "to": "postgres",
+      "label": "upsert translations",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Language boundary",
+      "items": [
+        "URL locale wins for the request",
+        "Storefront sends X-Locale to the API",
+        "vi-VN and vi-US both read Vietnamese"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Content storage",
+      "items": [
+        "English stays on base product/category rows",
+        "Translation tables hold per-language overrides",
+        "Shop names are intentionally not translated"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Search delivery",
+      "items": [
+        "Catalog documents carry localized.en and localized.vi",
+        "Atlas/Mongo select by the active language",
+        "Missing fields fall back to English per field"
+      ]
+    }
+  ]
+}

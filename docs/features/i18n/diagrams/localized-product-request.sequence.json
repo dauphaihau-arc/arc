@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Localized Product Request",
+    "subtitle": "How X-Locale turns one stored product into Vietnamese detail content",
+    "locale": "en",
+    "output": "localized-product-request.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "buyer",
+      "type": "external",
+      "label": "Buyer",
+      "sublabel": "browser on /vi"
+    },
+    {
+      "id": "controller",
+      "type": "backend",
+      "label": "Product API",
+      "sublabel": "public product route"
+    },
+    {
+      "id": "usecase",
+      "type": "backend",
+      "label": "Product detail",
+      "sublabel": "detail + category path"
+    },
+    {
+      "id": "localizer",
+      "type": "backend",
+      "label": "Localizer",
+      "sublabel": "language + fallback"
+    },
+    {
+      "id": "context",
+      "type": "backend",
+      "label": "Request locale",
+      "sublabel": "X-Locale header"
+    },
+    {
+      "id": "translations",
+      "type": "backend",
+      "label": "Translations",
+      "sublabel": "batched by product id"
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "product_translations"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 300,
+      "label": "Read product"
+    },
+    {
+      "from": 310,
+      "to": 460,
+      "label": "Resolve content"
+    },
+    {
+      "from": 470,
+      "to": 560,
+      "label": "Respond"
+    }
+  ],
+  "messages": [
+    {
+      "id": "request",
+      "from": "buyer",
+      "to": "controller",
+      "y": 160,
+      "label": "GET product by slug, X-Locale: vi-VN",
+      "variant": "emphasis"
+    },
+    {
+      "id": "load",
+      "from": "controller",
+      "to": "usecase",
+      "y": 190,
+      "label": "execute(shopSlug, productSlug)"
+    },
+    {
+      "id": "base",
+      "from": "usecase",
+      "to": "localizer",
+      "y": 220,
+      "label": "localize detail",
+      "note": "Decorator batches translation reads."
+    },
+    {
+      "id": "locale-read",
+      "from": "localizer",
+      "to": "context",
+      "y": 255,
+      "label": "read locale"
+    },
+    {
+      "id": "locale-value",
+      "from": "context",
+      "to": "localizer",
+      "y": 285,
+      "label": "vi (from vi-VN)",
+      "variant": "return"
+    },
+    {
+      "id": "translation-query",
+      "from": "localizer",
+      "to": "translations",
+      "y": 320,
+      "label": "find translations(productId, vi)"
+    },
+    {
+      "id": "sql",
+      "from": "translations",
+      "to": "postgres",
+      "y": 350,
+      "label": "select title, description"
+    },
+    {
+      "id": "rows",
+      "from": "postgres",
+      "to": "translations",
+      "y": 378,
+      "label": "translation row",
+      "variant": "return"
+    },
+    {
+      "id": "resolved",
+      "from": "translations",
+      "to": "localizer",
+      "y": 406,
+      "label": "Map<productId, values>",
+      "variant": "return"
+    },
+    {
+      "id": "fallback",
+      "from": "localizer",
+      "to": "usecase",
+      "y": 440,
+      "label": "localized detail",
+      "variant": "return"
+    },
+    {
+      "id": "path",
+      "from": "usecase",
+      "to": "localizer",
+      "y": 475,
+      "label": "resolve category path language"
+    },
+    {
+      "id": "detail",
+      "from": "usecase",
+      "to": "controller",
+      "y": 510,
+      "label": "PublicProductDetail",
+      "variant": "return"
+    },
+    {
+      "id": "response",
+      "from": "controller",
+      "to": "buyer",
+      "y": 540,
+      "label": "200 JSON + Vary: X-Locale",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "controller",
+      "from": 155,
+      "to": 545,
+      "type": "backend"
+    },
+    {
+      "participant": "usecase",
+      "from": 190,
+      "to": 515,
+      "type": "backend"
+    },
+    {
+      "participant": "localizer",
+      "from": 215,
+      "to": 480,
+      "type": "backend"
+    },
+    {
+      "participant": "context",
+      "from": 250,
+      "to": 290,
+      "type": "backend"
+    },
+    {
+      "participant": "translations",
+      "from": 310,
+      "to": 410,
+      "type": "backend"
+    },
+    {
+      "participant": "postgres",
+      "from": 340,
+      "to": 383,
+      "type": "database"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Language source",
+      "items": [
+        "The storefront URL locale sets X-Locale",
+        "vi-VN and vi-US both resolve to vi",
+        "Absent or unsupported locales resolve to en"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Read behavior",
+      "items": [
+        "English returns base columns without a translation query",
+        "Vietnamese uses a batched translation lookup",
+        "Display fields fall back independently"
+      ]
+    }
+  ]
+}

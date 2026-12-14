@@ -1,0 +1,233 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Label Refund Decision Flow",
+    "output": "label-refund.html",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    {
+      "id": "seller",
+      "label": "Seller"
+    },
+    {
+      "id": "fulfillment",
+      "label": "Shop Order Fulfillment"
+    },
+    {
+      "id": "carrier",
+      "label": "Carrier"
+    },
+    {
+      "id": "finance",
+      "label": "Finance"
+    },
+    {
+      "id": "rejections",
+      "label": "Rejections",
+      "variant": "exception"
+    }
+  ],
+  "phases": [
+    {
+      "id": "validate",
+      "label": "Validate label",
+      "fromCol": 0,
+      "toCol": 2
+    },
+    {
+      "id": "carrier",
+      "label": "Carrier refund",
+      "fromCol": 3,
+      "toCol": 3,
+      "variant": "emphasis"
+    },
+    {
+      "id": "reverse",
+      "label": "Void + reverse",
+      "fromCol": 4,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "groups": [
+    {
+      "id": "local",
+      "label": "Local transaction",
+      "lane": "fulfillment",
+      "fromCol": 4,
+      "toCol": 4,
+      "variant": "emphasis"
+    }
+  ],
+  "mainPath": [
+    "request",
+    "load",
+    "check",
+    "carrier_refund",
+    "void_shipment",
+    "post_reversal"
+  ],
+  "nodes": [
+    {
+      "id": "request",
+      "lane": "seller",
+      "col": 0,
+      "type": "external",
+      "label": "Refund label",
+      "sublabel": "idempotency key"
+    },
+    {
+      "id": "load",
+      "lane": "fulfillment",
+      "col": 1,
+      "type": "backend",
+      "label": "Load label",
+      "sublabel": "shop, order, shipment"
+    },
+    {
+      "id": "check",
+      "lane": "fulfillment",
+      "col": 2,
+      "type": "security",
+      "label": "Check status",
+      "sublabel": "purchased, voided, used"
+    },
+    {
+      "id": "carrier_refund",
+      "lane": "carrier",
+      "col": 3,
+      "type": "external",
+      "label": "Void label",
+      "sublabel": "refund at carrier first"
+    },
+    {
+      "id": "void_shipment",
+      "lane": "fulfillment",
+      "col": 4,
+      "type": "backend",
+      "label": "Void shipment",
+      "sublabel": "history retained, quantities released"
+    },
+    {
+      "id": "post_reversal",
+      "lane": "finance",
+      "col": 5,
+      "type": "database",
+      "label": "Reverse charge",
+      "sublabel": "one label.refunded entry"
+    },
+    {
+      "id": "reject_used",
+      "lane": "rejections",
+      "col": 2,
+      "type": "security",
+      "label": "409 Already used",
+      "sublabel": "charge stays debited"
+    },
+    {
+      "id": "reject_carrier",
+      "lane": "rejections",
+      "col": 3,
+      "type": "external",
+      "label": "409 / 503",
+      "sublabel": "label unchanged, retryable"
+    },
+    {
+      "id": "idempotent",
+      "lane": "rejections",
+      "col": 5,
+      "type": "backend",
+      "label": "200 Idempotent",
+      "sublabel": "no second credit"
+    }
+  ],
+  "edges": [
+    {
+      "from": "request",
+      "to": "load",
+      "label": "DELETE",
+      "variant": "emphasis"
+    },
+    {
+      "from": "load",
+      "to": "check",
+      "label": "authorize"
+    },
+    {
+      "from": "check",
+      "to": "carrier_refund",
+      "label": "purchased",
+      "variant": "emphasis"
+    },
+    {
+      "from": "check",
+      "to": "reject_used",
+      "label": "used",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "carrier_refund",
+      "to": "void_shipment",
+      "label": "voided",
+      "variant": "emphasis"
+    },
+    {
+      "from": "carrier_refund",
+      "to": "reject_carrier",
+      "label": "refused / down",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "void_shipment",
+      "to": "post_reversal",
+      "label": "label.refunded",
+      "variant": "emphasis"
+    },
+    {
+      "from": "post_reversal",
+      "to": "idempotent",
+      "label": "replay",
+      "variant": "dashed"
+    },
+    {
+      "from": "load",
+      "to": "idempotent",
+      "label": "already voided",
+      "variant": "dashed",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Ordering Matters",
+      "items": [
+        "The carrier refund runs before any local row changes",
+        "A carrier refusal leaves the label and charge untouched",
+        "The local void and money event commit in one transaction"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Refundable States",
+      "items": [
+        "Purchased label, prepared or dispatched shipment",
+        "A canceled order no longer blocks the refund",
+        "A first carrier scan closes the refund path"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Exactly One Reversal",
+      "items": [
+        "The reversal key is label.refund:<label_id>",
+        "Replaying the request returns the current view",
+        "Available Seller Payable is credited once"
+      ]
+    }
+  ]
+}

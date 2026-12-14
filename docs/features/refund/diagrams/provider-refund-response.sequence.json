@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Provider Refund Response: Stripe Events to Finance Ledger",
+    "output": "provider-refund-response.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [1085, 700]
+  },
+  "participants": [
+    { "id": "stripe", "type": "external", "label": "Stripe", "sublabel": "refund events" },
+    { "id": "webhook", "type": "backend", "label": "Webhook", "sublabel": "POST /webhooks" },
+    { "id": "gateway", "type": "security", "label": "Verify", "sublabel": "Stripe signature" },
+    { "id": "handler", "type": "backend", "label": "Handler", "sublabel": "Handle webhook" },
+    { "id": "refunds", "type": "backend", "label": "Refund svc", "sublabel": "provider refund" },
+    { "id": "refundsdb", "type": "database", "label": "Order DB", "sublabel": "refunds + outbox" },
+    { "id": "worker", "type": "backend", "label": "Outbox worker", "sublabel": "interval tick" },
+    { "id": "processor", "type": "backend", "label": "Money events", "sublabel": "event processor" },
+    { "id": "journal", "type": "backend", "label": "Journal entry", "sublabel": "refund posting" },
+    { "id": "ledger", "type": "database", "label": "Ledger", "sublabel": "entries + payable" }
+  ],
+  "messages": [
+    { "id": "provider-response", "from": "stripe", "to": "webhook", "y": 160, "label": "refund.created | updated | failed", "variant": "emphasis" },
+    { "id": "verify-signature", "from": "webhook", "to": "gateway", "y": 188, "label": "verify Stripe-Signature", "variant": "security" },
+    { "id": "mapped-event", "from": "gateway", "to": "webhook", "y": 216, "label": "id, intent, status, amount", "variant": "return" },
+    { "id": "execute-event", "from": "webhook", "to": "handler", "y": 244, "label": "execute(event)", "variant": "emphasis" },
+    { "id": "apply-provider", "from": "handler", "to": "refunds", "y": 272, "label": "applyProviderRefund", "variant": "emphasis" },
+    { "id": "resolve-fact", "from": "refunds", "to": "refundsdb", "y": 300, "label": "provider id, else pending intent", "variant": "default" },
+    { "id": "external-fact", "from": "refunds", "to": "refundsdb", "y": 328, "label": "external: create + settle fact", "variant": "default" },
+    { "id": "succeeded-update", "from": "refunds", "to": "refundsdb", "y": 356, "label": "[succeeded] UPDATE, 0 rows = replay", "variant": "emphasis" },
+    { "id": "succeeded-effects", "from": "refunds", "to": "refundsdb", "y": 384, "label": "projection + event + outbox", "variant": "emphasis" },
+    { "id": "failed-update", "from": "refunds", "to": "refundsdb", "y": 412, "label": "[failed] pending to failed", "variant": "default" },
+    { "id": "attach-provider", "from": "refunds", "to": "refundsdb", "y": 440, "label": "[pending] attach provider id", "variant": "default" },
+    { "id": "ack", "from": "webhook", "to": "stripe", "y": 468, "label": "201, empty body", "variant": "return" },
+    { "id": "interval-tick", "from": "worker", "to": "processor", "y": 496, "label": "processPendingEvents()", "variant": "dashed" },
+    { "id": "claim-event", "from": "processor", "to": "refundsdb", "y": 524, "label": "claim order.refunded", "variant": "dashed" },
+    { "id": "record-entry", "from": "processor", "to": "journal", "y": 552, "label": "execute(payload)", "variant": "emphasis" },
+    { "id": "append-entry", "from": "journal", "to": "ledger", "y": 580, "label": "append entry + debit payable", "variant": "emphasis" }
+  ],
+  "activations": [
+    { "participant": "stripe", "from": 156, "to": 164, "type": "external" },
+    { "participant": "webhook", "from": 156, "to": 476, "type": "backend" },
+    { "participant": "gateway", "from": 184, "to": 220, "type": "security" },
+    { "participant": "handler", "from": 240, "to": 276, "type": "backend" },
+    { "participant": "refunds", "from": 268, "to": 446, "type": "backend" },
+    { "participant": "refundsdb", "from": 296, "to": 446, "type": "database" },
+    { "participant": "worker", "from": 492, "to": 508, "type": "backend" },
+    { "participant": "processor", "from": 492, "to": 590, "type": "backend" },
+    { "participant": "journal", "from": 546, "to": 590, "type": "backend" },
+    { "participant": "ledger", "from": 568, "to": 590, "type": "database" }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Fact resolution",
+      "items": [
+        "The event is matched to the refund fact by provider refund id; when the event beats the create response, the Order's pending fact is found by paymentIntentId.",
+        "An unmatched succeeded event creates the fact from the provider amount and settles it, but only when the payment intent resolves to a single Order with an attributable amount.",
+        "Zero or multiple matching Orders (multi-shop intent) and unmatched failed or pending events are ignored with a warning."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Outcome branches",
+      "items": [
+        "succeeded: conditional pending to succeeded update writes the Order projection, order event and order.refunded outbox row in one transaction; zero rows is a replay and stops.",
+        "failed or canceled: pending to failed with the provider reason; no order.refunded row, no money event and no balance change.",
+        "pending or requires_action: attachProviderRefund stores the provider id only; the fact stays open for a later event or the reconciliation sweep."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Ledger reversal",
+      "items": [
+        "Finance claims order.refunded from the durable outbox, detached from the webhook response; the entry is keyed order.refund:<orderId>:<refundId>.",
+        "RecordOrderRefundJournalEntryUseCase appends a balanced journal entry, then calls debitForRefund for the seller payable.",
+        "The debit reduces available when the Order's payout_availabilities row exists, otherwise not_yet_available."
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Protocol notes",
+      "items": [
+        "StripePaymentGateway verifies the signature and maps id, paymentIntentId, status, amount and failureReason; the route has no auth guard and returns 201 with an empty body.",
+        "Stripe retries any response other than 2xx.",
+        "After commit, the buyer and seller refund-success email and seller notification jobs are dispatched; the seller-request and cancel path has its own diagram."
+      ]
+    }
+  ]
+}
