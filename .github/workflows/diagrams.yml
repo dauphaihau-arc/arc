@@ -42,7 +42,7 @@ jobs:
           node-version: 22
 
       - name: Cache Archify checkout
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/archify
           key: archify-${{ runner.os }}-${{ hashFiles('.archify-version') }}
@@ -125,7 +125,7 @@ jobs:
           node tools/docs/build-diagram-index.mjs _site docs/architecture/api-contract
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -138,4 +138,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
