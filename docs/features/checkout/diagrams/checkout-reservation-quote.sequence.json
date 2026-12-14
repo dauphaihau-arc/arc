@@ -3,48 +3,221 @@
   "diagram_type": "sequence",
   "meta": {
     "title": "Checkout Quote and Order Reservation Flow",
+    "output": "checkout-reservation-quote.html",
     "locale": "en",
     "quality_profile": "showcase",
     "column_fit": "spread",
-    "viewBox": [1360, 720],
     "views": [
-      { "id": "quote-only", "label": "Quote does not hold stock", "focus": ["buyer", "web", "quote"], "note": "Quote creation resolves pricing, totals, and advisory availability only." },
-      { "id": "reservation-accepted", "label": "Order reserves stock", "focus": ["web", "order", "inventory"], "note": "Order creation calls POST /inventory/reservations/quote carrying orderId and stores the reservationId." },
-      { "id": "reservation-failed", "label": "Reservation failed", "focus": ["inventory", "order", "web"], "note": "A failed reservation surfaces at order creation with RESERVATION_FAILED." }
+      {
+        "id": "quote-only",
+        "label": "Quote does not hold stock",
+        "focus": [
+          "buyer",
+          "web",
+          "quote"
+        ],
+        "note": "Quote creation resolves pricing, totals, and advisory availability only."
+      },
+      {
+        "id": "reservation-accepted",
+        "label": "Order reserves stock",
+        "focus": [
+          "web",
+          "order",
+          "inventory"
+        ],
+        "note": "Order creation calls POST /inventory/reservations/quote carrying orderId and stores the reservationId."
+      },
+      {
+        "id": "reservation-failed",
+        "label": "Reservation failed",
+        "focus": [
+          "inventory",
+          "order",
+          "web"
+        ],
+        "note": "A failed reservation surfaces at order creation with RESERVATION_FAILED."
+      }
+    ],
+    "viewBox": [
+      1317,
+      760
     ]
   },
   "participants": [
-    { "id": "buyer", "type": "external", "label": "Buyer" },
-    { "id": "web", "type": "frontend", "label": "Storefront Web" },
-    { "id": "quote", "type": "backend", "label": "Checkout Quote API" },
-    { "id": "order", "type": "backend", "label": "Order Creation API" },
-    { "id": "inventory", "type": "backend", "label": "Inventory Service" }
+    {
+      "id": "buyer",
+      "type": "external",
+      "label": "Buyer"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Storefront Web"
+    },
+    {
+      "id": "quote",
+      "type": "backend",
+      "label": "Checkout Quote API"
+    },
+    {
+      "id": "order",
+      "type": "backend",
+      "label": "Order Creation API"
+    },
+    {
+      "id": "inventory",
+      "type": "backend",
+      "label": "Inventory Service"
+    }
   ],
   "segments": [
-    { "from": 196, "to": 220, "label": "Buyer input" },
-    { "from": 236, "to": 292, "label": "Quote creation" },
-    { "from": 308, "to": 356, "label": "Order creation request" },
-    { "from": 372, "to": 452, "label": "Reservation accepted" },
-    { "from": 476, "to": 532, "label": "Reservation failed" }
+    {
+      "from": 196,
+      "to": 220,
+      "label": "Buyer input"
+    },
+    {
+      "from": 236,
+      "to": 318,
+      "label": "Quote creation"
+    },
+    {
+      "from": 330,
+      "to": 466,
+      "label": "Order creation request"
+    },
+    {
+      "from": 472,
+      "to": 544,
+      "label": "Reservation accepted"
+    },
+    {
+      "from": 556,
+      "to": 604,
+      "label": "Reservation failed"
+    }
   ],
   "messages": [
-    { "id": "start-checkout", "from": "buyer", "to": "web", "y": 160, "label": "Start cart or buy-now checkout", "variant": "default" },
-    { "id": "enter-details", "from": "buyer", "to": "web", "y": 188, "label": "Enter shipping and payment details", "variant": "default" },
-    { "id": "create-quote", "from": "web", "to": "quote", "y": 244, "label": "Create checkout quote", "variant": "emphasis", "note": "Resolve currency, totals, per-shop shipping, and snapshots" },
-    { "id": "quote-result", "from": "quote", "to": "web", "y": 272, "label": "quote_id, totals, shops, expires_at", "variant": "return", "note": "No reservationId; quote does not hold stock" },
-    { "id": "confirm-order", "from": "buyer", "to": "web", "y": 316, "label": "Review and confirm", "variant": "default" },
-    { "id": "create-order", "from": "web", "to": "order", "y": 344, "label": "Create order with quote_id and payment_type", "variant": "emphasis", "note": "Reloads and validates the quote" },
-    { "id": "request-reservation", "from": "order", "to": "inventory", "y": 380, "label": "POST /inventory/reservations/quote", "variant": "emphasis", "note": "Carries orderId; one hold per Order" },
-    { "id": "reservation-accepted", "from": "inventory", "to": "order", "y": 408, "label": "reservationId and ACTIVE status", "variant": "return", "note": "Store reservationId on the order" },
-    { "id": "order-result", "from": "order", "to": "web", "y": 436, "label": "Created order shops", "variant": "return" },
-    { "id": "reservation-failed", "from": "inventory", "to": "order", "y": 484, "label": "RESERVATION_FAILED", "variant": "return" },
-    { "id": "stock-error", "from": "order", "to": "web", "y": 512, "label": "Stock or reservation recovery error", "variant": "return" }
+    {
+      "id": "start-checkout",
+      "from": "buyer",
+      "to": "web",
+      "y": 160,
+      "label": "Start cart or buy-now checkout",
+      "variant": "default"
+    },
+    {
+      "id": "enter-details",
+      "from": "buyer",
+      "to": "web",
+      "y": 188,
+      "label": "Enter shipping and payment details",
+      "variant": "default"
+    },
+    {
+      "id": "create-quote",
+      "from": "web",
+      "to": "quote",
+      "y": 244,
+      "label": "Create checkout quote",
+      "variant": "emphasis",
+      "note": "Resolve currency, totals, per-shop shipping, and snapshots"
+    },
+    {
+      "id": "quote-result",
+      "from": "quote",
+      "to": "web",
+      "y": 306,
+      "label": "quote_id, totals, shops, expires_at",
+      "variant": "return",
+      "note": "No reservationId; quote does not hold stock"
+    },
+    {
+      "id": "confirm-order",
+      "from": "buyer",
+      "to": "web",
+      "y": 356,
+      "label": "Review and confirm",
+      "variant": "default"
+    },
+    {
+      "id": "create-order",
+      "from": "web",
+      "to": "order",
+      "y": 384,
+      "label": "Create order with quote_id and payment_type",
+      "variant": "emphasis",
+      "note": "Reloads and validates the quote"
+    },
+    {
+      "id": "request-reservation",
+      "from": "order",
+      "to": "inventory",
+      "y": 434,
+      "label": "POST /inventory/reservations/quote",
+      "variant": "emphasis",
+      "note": "Carries orderId; one hold per Order"
+    },
+    {
+      "id": "reservation-accepted",
+      "from": "inventory",
+      "to": "order",
+      "y": 484,
+      "label": "reservationId and ACTIVE status",
+      "variant": "return",
+      "note": "Store reservationId on the order"
+    },
+    {
+      "id": "order-result",
+      "from": "order",
+      "to": "web",
+      "y": 534,
+      "label": "Created order shops",
+      "variant": "return"
+    },
+    {
+      "id": "reservation-failed",
+      "from": "inventory",
+      "to": "order",
+      "y": 562,
+      "label": "RESERVATION_FAILED",
+      "variant": "return"
+    },
+    {
+      "id": "stock-error",
+      "from": "order",
+      "to": "web",
+      "y": 590,
+      "label": "Stock or reservation recovery error",
+      "variant": "return"
+    }
   ],
   "activations": [
-    { "participant": "web", "from": 152, "to": 556, "type": "frontend" },
-    { "participant": "quote", "from": 238, "to": 278, "type": "backend" },
-    { "participant": "order", "from": 338, "to": 528, "type": "backend" },
-    { "participant": "inventory", "from": 374, "to": 504, "type": "backend" }
+    {
+      "participant": "web",
+      "from": 152,
+      "to": 640,
+      "type": "frontend"
+    },
+    {
+      "participant": "quote",
+      "from": 238,
+      "to": 314,
+      "type": "backend"
+    },
+    {
+      "participant": "order",
+      "from": 378,
+      "to": 604,
+      "type": "backend"
+    },
+    {
+      "participant": "inventory",
+      "from": 428,
+      "to": 568,
+      "type": "backend"
+    }
   ],
   "cards": [
     {

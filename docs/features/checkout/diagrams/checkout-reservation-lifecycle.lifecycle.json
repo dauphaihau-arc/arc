@@ -1,44 +1,40 @@
 {
-  "schema_version": 1,
+  "schema_version": 3,
   "diagram_type": "lifecycle",
   "meta": {
     "title": "Checkout Reservation Lifecycle",
+    "output": "checkout-reservation-lifecycle.html",
     "locale": "en",
     "quality_profile": "showcase",
-    "viewBox": [1180, 630],
     "views": [
       { "id": "reservation-path", "label": "Reservation path", "focus": ["quote-created", "order-created", "reservation-held", "order-persisted", "reservation-sold"], "note": "A hold is created at order creation and reaches SOLD through order.created." },
       { "id": "card-wait", "label": "Card checkout wait", "focus": ["order-persisted", "checkout-pending", "awaiting-payment", "reservation-sold"], "note": "A card order holds stock while the payment session is pending or awaiting payment." },
       { "id": "recovery", "label": "Recovery exits", "focus": ["reservation-held", "reservation-failed", "checkout-pending", "released", "quote-created"], "note": "A failed hold or an expired card session both send the buyer back to a new quote." }
     ]
   },
-  "lanes": [
-    { "id": "main", "label": "Checkout phases" },
-    { "id": "events", "label": "Card payment wait" },
-    { "id": "terminal", "label": "Recovery exits" }
-  ],
+  "mainPath": ["quote-created", "order-created", "reservation-held", "order-persisted", "reservation-sold"],
   "states": [
-    { "id": "quote-created", "type": "start", "label": "Quote Created", "lane": "main", "col": 0, "step": "01", "tag": "entry" },
-    { "id": "order-created", "type": "active", "label": "Order Created", "lane": "main", "col": 1, "step": "02", "tag": "transaction" },
-    { "id": "reservation-held", "type": "active", "label": "Reservation Held", "lane": "main", "col": 2, "step": "03", "tag": "remote hold" },
-    { "id": "order-persisted", "type": "active", "label": "Order Persisted", "lane": "main", "col": 3, "step": "04", "tag": "cash/card" },
-    { "id": "reservation-sold", "type": "success", "label": "Reservation SOLD", "lane": "main", "col": 4, "step": "05", "tag": "done" },
-    { "id": "checkout-pending", "type": "waiting", "label": "Checkout Pending", "lane": "events", "col": 1, "width": 120, "tag": "card" },
-    { "id": "awaiting-payment", "type": "waiting", "label": "Awaiting Payment", "lane": "events", "col": 2, "width": 120, "tag": "session ready" },
-    { "id": "reservation-failed", "type": "failure", "label": "Reservation Failed", "lane": "terminal", "col": 0, "width": 118, "tag": "recoverable" },
-    { "id": "released", "type": "failure", "label": "Released", "lane": "terminal", "col": 1, "width": 118, "tag": "session expired" }
+    { "id": "quote-created", "type": "start", "label": "Quote Created", "step": "01", "tag": "entry" },
+    { "id": "order-created", "type": "active", "label": "Order Created", "step": "02", "tag": "transaction" },
+    { "id": "reservation-held", "type": "active", "label": "Reservation Held", "step": "03", "tag": "remote hold" },
+    { "id": "order-persisted", "type": "active", "label": "Order Persisted", "step": "04", "tag": "cash/card" },
+    { "id": "reservation-sold", "type": "success", "label": "Reservation SOLD", "step": "05", "tag": "done" },
+    { "id": "checkout-pending", "type": "waiting", "label": "Checkout Pending", "tag": "card" },
+    { "id": "awaiting-payment", "type": "waiting", "label": "Awaiting Payment", "tag": "session ready" },
+    { "id": "reservation-failed", "type": "failure", "label": "Reservation Failed", "tag": "recoverable" },
+    { "id": "released", "type": "failure", "label": "Released", "tag": "session expired" }
   ],
   "transitions": [
-    { "id": "quote-to-order", "from": "quote-created", "to": "order-created", "variant": "default", "route": "straight" },
-    { "id": "order-to-hold", "from": "order-created", "to": "reservation-held", "variant": "emphasis", "route": "straight" },
-    { "id": "hold-to-persisted", "from": "reservation-held", "to": "order-persisted", "variant": "default", "route": "straight" },
-    { "id": "persisted-to-sold", "from": "order-persisted", "to": "reservation-sold", "variant": "emphasis", "route": "straight" },
-    { "id": "persisted-to-pending", "from": "order-persisted", "to": "checkout-pending", "variant": "default", "fromSide": "bottom", "toSide": "top", "route": "straight" },
-    { "id": "pending-to-awaiting", "from": "checkout-pending", "to": "awaiting-payment", "variant": "default", "fromSide": "right", "toSide": "left", "route": "straight" },
-    { "id": "awaiting-to-sold", "from": "awaiting-payment", "to": "reservation-sold", "variant": "emphasis", "fromSide": "top", "toSide": "bottom", "route": "straight" },
-    { "id": "pending-to-released", "from": "checkout-pending", "to": "released", "variant": "security", "fromSide": "bottom", "toSide": "top", "route": "straight" },
-    { "id": "hold-to-failed", "from": "reservation-held", "to": "reservation-failed", "variant": "security", "fromSide": "bottom", "toSide": "top", "route": "straight" },
-    { "id": "failed-to-quote", "from": "reservation-failed", "to": "quote-created", "variant": "emphasis", "fromSide": "left", "toSide": "top", "via": [[20, 479], [20, 80], [94, 80]] }
+    { "id": "quote-to-order", "from": "quote-created", "to": "order-created", "variant": "default" },
+    { "id": "order-to-hold", "from": "order-created", "to": "reservation-held", "variant": "emphasis" },
+    { "id": "hold-to-persisted", "from": "reservation-held", "to": "order-persisted", "variant": "default" },
+    { "id": "persisted-to-sold", "from": "order-persisted", "to": "reservation-sold", "variant": "emphasis" },
+    { "id": "persisted-to-pending", "from": "order-persisted", "to": "checkout-pending", "variant": "default" },
+    { "id": "pending-to-awaiting", "from": "checkout-pending", "to": "awaiting-payment", "variant": "default" },
+    { "id": "awaiting-to-sold", "from": "awaiting-payment", "to": "reservation-sold", "variant": "emphasis" },
+    { "id": "pending-to-released", "from": "checkout-pending", "to": "released", "variant": "security" },
+    { "id": "hold-to-failed", "from": "reservation-held", "to": "reservation-failed", "variant": "security" },
+    { "id": "failed-to-quote", "from": "reservation-failed", "to": "quote-created", "variant": "emphasis" }
   ],
   "cards": [
     {

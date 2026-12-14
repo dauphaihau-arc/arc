@@ -3,10 +3,10 @@
   "diagram_type": "sequence",
   "meta": {
     "title": "Async Card Checkout",
+    "output": "async-card-checkout.html",
     "locale": "en",
     "quality_profile": "showcase",
     "column_fit": "spread",
-    "viewBox": [1680, 760],
     "views": [
       { "id": "inline-fast-path", "label": "Inline fast path", "focus": ["web", "order", "outbox", "payment"], "note": "Order creation persists a checkout outbox event and tries one inline processing pass within 1500 ms." },
       { "id": "pending-response", "label": "Pending response", "focus": ["order", "web", "buyer"], "note": "When inline processing produces no session, the response is checkout_pending with order ids." },
@@ -22,38 +22,38 @@
     { "id": "payment", "type": "external", "label": "Payment Gateway" }
   ],
   "segments": [
-    { "from": 152, "to": 378, "label": "Inline fast path" },
-    { "from": 398, "to": 446, "label": "Pending response" },
-    { "from": 462, "to": 654, "label": "Worker claim and readiness polling" }
+    { "from": 152, "to": 408, "label": "Inline fast path" },
+    { "from": 428, "to": 503, "label": "Pending response" },
+    { "from": 519, "to": 711, "label": "Worker claim and readiness polling" }
   ],
   "messages": [
     { "id": "create-card-order", "from": "web", "to": "order", "y": 168, "label": "Create card order with quote_id", "variant": "emphasis" },
     { "id": "persist-event", "from": "order", "to": "outbox", "y": 196, "label": "Persist order.checkout-session-requested event", "variant": "default", "note": "Persist local orders as checkout_pending and commit the local order transaction" },
-    { "id": "process-inline", "from": "order", "to": "outbox", "y": 232, "label": "Try processing the event once inline with a 1500 ms timeout", "variant": "default" },
-    { "id": "create-session", "from": "outbox", "to": "payment", "y": 260, "label": "Create checkout session", "variant": "emphasis" },
-    { "id": "session-url", "from": "payment", "to": "outbox", "y": 288, "label": "Checkout session URL", "variant": "return" },
-    { "id": "mark-awaiting", "from": "outbox", "to": "order", "y": 316, "label": "Update orders to awaiting_payment", "variant": "default" },
-    { "id": "ready-response", "from": "order", "to": "web", "y": 344, "label": "checkout_session_url", "variant": "return", "note": "Session ready within the inline timeout" },
-    { "id": "redirect-ready", "from": "web", "to": "buyer", "y": 372, "label": "Redirect to payment provider", "variant": "return" },
-    { "id": "pending-response", "from": "order", "to": "web", "y": 408, "label": "checkout_pending and order ids", "variant": "return", "note": "Inline processing did not produce a session" },
-    { "id": "keep-preparing", "from": "web", "to": "buyer", "y": 436, "label": "Keep checkout preparation state", "variant": "return" },
-    { "id": "claim-event", "from": "worker", "to": "outbox", "y": 472, "label": "Claim a pending or lease-expired event every 5 seconds", "variant": "default" },
-    { "id": "worker-session", "from": "worker", "to": "payment", "y": 500, "label": "Create checkout session", "variant": "emphasis" },
-    { "id": "worker-url", "from": "payment", "to": "worker", "y": 528, "label": "Checkout session URL", "variant": "return" },
-    { "id": "worker-awaiting", "from": "worker", "to": "order", "y": 556, "label": "Update orders to awaiting_payment", "variant": "default" },
-    { "id": "poll-readiness", "from": "web", "to": "order", "y": 592, "label": "Poll readiness by order ids every second, for up to 30 seconds", "variant": "emphasis" },
-    { "id": "poll-url", "from": "order", "to": "web", "y": 620, "label": "checkout_session_url", "variant": "return" },
-    { "id": "redirect-pending", "from": "web", "to": "buyer", "y": 648, "label": "Redirect to payment provider", "variant": "return" }
+    { "id": "process-inline", "from": "order", "to": "outbox", "y": 262, "label": "Try processing the event once inline with a 1500 ms timeout", "variant": "default" },
+    { "id": "create-session", "from": "outbox", "to": "payment", "y": 290, "label": "Create checkout session", "variant": "emphasis" },
+    { "id": "session-url", "from": "payment", "to": "outbox", "y": 318, "label": "Checkout session URL", "variant": "return" },
+    { "id": "mark-awaiting", "from": "outbox", "to": "order", "y": 346, "label": "Update orders to awaiting_payment", "variant": "default" },
+    { "id": "ready-response", "from": "order", "to": "web", "y": 374, "label": "checkout_session_url", "variant": "return", "note": "Session ready within the inline timeout" },
+    { "id": "redirect-ready", "from": "web", "to": "buyer", "y": 402, "label": "Redirect to payment provider", "variant": "return" },
+    { "id": "pending-response", "from": "order", "to": "web", "y": 438, "label": "checkout_pending and order ids", "variant": "return", "note": "Inline processing did not produce a session" },
+    { "id": "keep-preparing", "from": "web", "to": "buyer", "y": 493, "label": "Keep checkout preparation state", "variant": "return" },
+    { "id": "claim-event", "from": "worker", "to": "outbox", "y": 529, "label": "Claim a pending or lease-expired event every 5 seconds", "variant": "default" },
+    { "id": "worker-session", "from": "worker", "to": "payment", "y": 557, "label": "Create checkout session", "variant": "emphasis" },
+    { "id": "worker-url", "from": "payment", "to": "worker", "y": 585, "label": "Checkout session URL", "variant": "return" },
+    { "id": "worker-awaiting", "from": "worker", "to": "order", "y": 613, "label": "Update orders to awaiting_payment", "variant": "default" },
+    { "id": "poll-readiness", "from": "web", "to": "order", "y": 649, "label": "Poll readiness by order ids every second, for up to 30 seconds", "variant": "emphasis" },
+    { "id": "poll-url", "from": "order", "to": "web", "y": 677, "label": "checkout_session_url", "variant": "return" },
+    { "id": "redirect-pending", "from": "web", "to": "buyer", "y": 705, "label": "Redirect to payment provider", "variant": "return" }
   ],
   "activations": [
-    { "participant": "web", "from": 162, "to": 654, "type": "frontend" },
-    { "participant": "order", "from": 162, "to": 350, "type": "backend" },
-    { "participant": "order", "from": 402, "to": 416, "type": "backend" },
-    { "participant": "order", "from": 550, "to": 626, "type": "backend" },
-    { "participant": "outbox", "from": 190, "to": 322, "type": "messagebus" },
-    { "participant": "worker", "from": 466, "to": 562, "type": "backend" },
-    { "participant": "payment", "from": 254, "to": 294, "type": "external" },
-    { "participant": "buyer", "from": 366, "to": 654, "type": "external" }
+    { "participant": "web", "from": 162, "to": 711, "type": "frontend" },
+    { "participant": "order", "from": 162, "to": 380, "type": "backend" },
+    { "participant": "order", "from": 432, "to": 446, "type": "backend" },
+    { "participant": "order", "from": 607, "to": 683, "type": "backend" },
+    { "participant": "outbox", "from": 190, "to": 352, "type": "messagebus" },
+    { "participant": "worker", "from": 523, "to": 619, "type": "backend" },
+    { "participant": "payment", "from": 284, "to": 324, "type": "external" },
+    { "participant": "buyer", "from": 396, "to": 711, "type": "external" }
   ],
   "cards": [
     {

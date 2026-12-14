@@ -3,10 +3,10 @@
   "diagram_type": "sequence",
   "meta": {
     "title": "Guest Buyer",
+    "output": "guest-buyer.html",
     "locale": "en",
     "quality_profile": "showcase",
     "column_fit": "spread",
-    "viewBox": [1500, 520],
     "views": [
       { "id": "guest-quote", "label": "Guest quote", "focus": ["buyer", "web", "quote"], "note": "The guest sends a full shipping address and the quote is bound to the guest cart session context." },
       { "id": "guest-order", "label": "Guest order", "focus": ["web", "order", "buyer"], "note": "Order creation sends the buyer email and returns a session URL or created order shops." },
@@ -21,26 +21,26 @@
     { "id": "guestlookup", "type": "backend", "label": "Guest Order Lookup" }
   ],
   "segments": [
-    { "from": 152, "to": 236, "label": "Guest quote" },
-    { "from": 252, "to": 324, "label": "Guest order" },
-    { "from": 340, "to": 392, "label": "Guest tracking" }
+    { "from": 152, "to": 285, "label": "Guest quote" },
+    { "from": 301, "to": 373, "label": "Guest order" },
+    { "from": 389, "to": 441, "label": "Guest tracking" }
   ],
   "messages": [
     { "id": "enter-shipping", "from": "buyer", "to": "web", "y": 168, "label": "Enter shipping address and email", "variant": "default" },
     { "id": "create-quote", "from": "web", "to": "quote", "y": 196, "label": "Create guest quote with shipping_address and presentment_currency", "variant": "emphasis", "note": "Bind the quote to the guest cart session context; every guest checkout mutation requires the guest cart session cookie" },
-    { "id": "quote-result", "from": "quote", "to": "web", "y": 224, "label": "quote_id, totals, shops, expires_at", "variant": "return" },
-    { "id": "create-order", "from": "web", "to": "order", "y": 260, "label": "Create guest order with quote_id, payment_type, and guest.email", "variant": "emphasis" },
-    { "id": "order-result", "from": "order", "to": "web", "y": 288, "label": "checkout_session_url or created order shops", "variant": "return" },
-    { "id": "success-redirect", "from": "web", "to": "buyer", "y": 316, "label": "Success or payment redirect", "variant": "return" },
-    { "id": "track-order", "from": "buyer", "to": "guestlookup", "y": 352, "label": "Track order from /guest-orders with email, order ids, and ZIP", "variant": "default" },
-    { "id": "lookup-result", "from": "guestlookup", "to": "buyer", "y": 380, "label": "Matching order shops, or a not-found message", "variant": "return" }
+    { "id": "quote-result", "from": "quote", "to": "web", "y": 273, "label": "quote_id, totals, shops, expires_at", "variant": "return" },
+    { "id": "create-order", "from": "web", "to": "order", "y": 309, "label": "Create guest order with quote_id, payment_type, and guest.email", "variant": "emphasis" },
+    { "id": "order-result", "from": "order", "to": "web", "y": 337, "label": "checkout_session_url or created order shops", "variant": "return" },
+    { "id": "success-redirect", "from": "web", "to": "buyer", "y": 365, "label": "Success or payment redirect", "variant": "return" },
+    { "id": "track-order", "from": "buyer", "to": "guestlookup", "y": 401, "label": "Track order from /guest-orders with email, order ids, and ZIP", "variant": "default" },
+    { "id": "lookup-result", "from": "guestlookup", "to": "buyer", "y": 429, "label": "Matching order shops, or a not-found message", "variant": "return" }
   ],
   "activations": [
-    { "participant": "buyer", "from": 162, "to": 386, "type": "external" },
-    { "participant": "web", "from": 160, "to": 322, "type": "frontend" },
-    { "participant": "quote", "from": 190, "to": 232, "type": "backend" },
-    { "participant": "order", "from": 254, "to": 296, "type": "backend" },
-    { "participant": "guestlookup", "from": 346, "to": 386, "type": "backend" }
+    { "participant": "buyer", "from": 162, "to": 435, "type": "external" },
+    { "participant": "web", "from": 160, "to": 371, "type": "frontend" },
+    { "participant": "quote", "from": 190, "to": 281, "type": "backend" },
+    { "participant": "order", "from": 303, "to": 345, "type": "backend" },
+    { "participant": "guestlookup", "from": 395, "to": 435, "type": "backend" }
   ],
   "cards": [
     {

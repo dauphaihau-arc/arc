@@ -132,6 +132,22 @@ if (candidates.length === 0) {
   process.exit(1)
 }
 
+const bySlug = new Map()
+
+for (const candidate of candidates) {
+  const clash = bySlug.get(candidate.slug)
+
+  if (clash) {
+    console.error(
+      `error: duplicate slug "${candidate.slug}" in ${relative(process.cwd(), clash)} and ` +
+        `${relative(process.cwd(), candidate.path)} — one page would overwrite the other`,
+    )
+    process.exit(1)
+  }
+
+  bySlug.set(candidate.slug, candidate.path)
+}
+
 const missing = []
 
 for (const candidate of candidates) {

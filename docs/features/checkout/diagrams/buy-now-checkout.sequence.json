@@ -3,10 +3,11 @@
   "diagram_type": "sequence",
   "meta": {
     "title": "Buy-Now Checkout",
+    "output": "buy-now-checkout.html",
     "locale": "en",
     "quality_profile": "showcase",
     "column_fit": "spread",
-    "viewBox": [1500, 540],
+    "viewBox": [1200, 620],
     "views": [
       { "id": "temporary-cart", "label": "Temporary cart", "focus": ["buyer", "web", "tempcart"], "note": "A buy-now cart is created with is_temp true and its id becomes c in /checkout?c=:cart_id." },
       { "id": "buy-now-quote", "label": "Buy-now quote", "focus": ["web", "quote", "tempcart"], "note": "Quote creation requires a buy-now kind cart and persists money, adjustment, and shipping snapshots." },
@@ -22,8 +23,8 @@
   ],
   "segments": [
     { "from": 152, "to": 236, "label": "Entry and temporary cart" },
-    { "from": 252, "to": 352, "label": "Buy-now quote" },
-    { "from": 376, "to": 452, "label": "Order creation" }
+    { "from": 252, "to": 379, "label": "Buy-now quote" },
+    { "from": 403, "to": 479, "label": "Order creation" }
   ],
   "messages": [
     { "id": "start-buy-now", "from": "buyer", "to": "web", "y": 168, "label": "Start buy-now from product detail", "variant": "default" },
@@ -31,18 +32,18 @@
     { "id": "open-checkout", "from": "web", "to": "buyer", "y": 224, "label": "Open /checkout?c=:cart_id", "variant": "return" },
     { "id": "select-inputs", "from": "buyer", "to": "web", "y": 260, "label": "Select address, payment, note, and promo codes", "variant": "default" },
     { "id": "create-quote", "from": "web", "to": "quote", "y": 288, "label": "Create buy-now quote (guest or authenticated route)", "variant": "emphasis", "note": "Persist money, shop adjustment, and shipping snapshots" },
-    { "id": "price-temp-cart", "from": "quote", "to": "tempcart", "y": 316, "label": "Require a buy-now kind cart and price it", "variant": "default" },
-    { "id": "quote-result", "from": "quote", "to": "web", "y": 344, "label": "quote_id, totals, shops, shipping_anchor_at, expires_at", "variant": "return" },
-    { "id": "create-order", "from": "web", "to": "order", "y": 384, "label": "Create order with quote_id and payment_type", "variant": "emphasis" },
-    { "id": "validate-quote", "from": "order", "to": "quote", "y": 412, "label": "Reload and validate ownership, expiration, cart match, and shipping", "variant": "default" },
-    { "id": "order-result", "from": "order", "to": "web", "y": 440, "label": "checkout_session_url, checkout_pending, or created order shops", "variant": "return" }
+    { "id": "price-temp-cart", "from": "quote", "to": "tempcart", "y": 343, "label": "Require a buy-now kind cart and price it", "variant": "default" },
+    { "id": "quote-result", "from": "quote", "to": "web", "y": 371, "label": "quote_id, totals, shops, shipping_anchor_at, expires_at", "variant": "return" },
+    { "id": "create-order", "from": "web", "to": "order", "y": 411, "label": "Create order with quote_id and payment_type", "variant": "emphasis" },
+    { "id": "validate-quote", "from": "order", "to": "quote", "y": 439, "label": "Reload and validate ownership, expiration, cart match, and shipping", "variant": "default" },
+    { "id": "order-result", "from": "order", "to": "web", "y": 467, "label": "checkout_session_url, checkout_pending, or created order shops", "variant": "return" }
   ],
   "activations": [
     { "participant": "buyer", "from": 162, "to": 270, "type": "external" },
-    { "participant": "web", "from": 160, "to": 448, "type": "frontend" },
+    { "participant": "web", "from": 160, "to": 475, "type": "frontend" },
     { "participant": "tempcart", "from": 190, "to": 300, "type": "backend" },
-    { "participant": "quote", "from": 282, "to": 350, "type": "backend" },
-    { "participant": "order", "from": 378, "to": 444, "type": "backend" }
+    { "participant": "quote", "from": 282, "to": 377, "type": "backend" },
+    { "participant": "order", "from": 405, "to": 471, "type": "backend" }
   ],
   "cards": [
     {
