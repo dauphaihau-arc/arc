@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+clone_app() {
+  local name="$1" url="$2" ref dest
+  ref="$(tr -d '[:space:]' < "$ROOT_DIR/.pins/$name")"
+  dest="$ROOT_DIR/apps/$name"
+
+  if [[ ! -d "$dest/.git" ]]; then
+    rm -rf "$dest"
+    git init -q "$dest"
+    git -C "$dest" remote add origin "$url"
+  fi
+
+  git -C "$dest" fetch -q --depth 1 origin "$ref"
+  git -C "$dest" checkout -q FETCH_HEAD
+}
+
+clone_app api "https://github.com/dauphaihau-arc/api.git"
+clone_app web "https://github.com/dauphaihau-arc/web.git"

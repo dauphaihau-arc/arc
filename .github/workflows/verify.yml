@@ -1,10 +1,12 @@
 name: Verify
 
-# The superproject pins apps/api and apps/web by commit. A pin can be stale or
-# internally inconsistent (generated artifacts drifting from the sources at the
-# pinned commits), and nothing in the submodules can detect that. This workflow
-# runs the superproject's own `./scripts/verify` targets against the pinned
-# commits and never writes, commits, or publishes anything.
+# The application code lives in dauphaihau-arc/api and dauphaihau-arc/web, cloned
+# into apps/ at the commits recorded in .pins/api and .pins/web. A pin can be
+# stale or internally inconsistent (generated artifacts drifting from the sources
+# at the pinned commits), and nothing inside either app repository can detect
+# that. This workflow checks out the pinned commits and runs the superproject's
+# own `./scripts/verify` targets against them; it never writes, commits, or
+# publishes anything.
 #
 # Registry note: `verify api-types` installs @dauphaihau-arc/api-spec from
 # GitHub Packages. A superproject GITHUB_TOKEN can only read it after the
@@ -33,10 +35,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout
+      - name: Checkout workspace
         uses: actions/checkout@v6
-        with:
-          submodules: recursive
+
+      - name: Clone app repositories at pinned commits
+        run: ./scripts/clone-apps
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -74,10 +77,11 @@ jobs:
       NODE_AUTH_TOKEN: ${{ secrets.NPM_READ_TOKEN || secrets.GITHUB_TOKEN }}
       REGISTRY_TOKEN_SOURCE: ${{ secrets.NPM_READ_TOKEN && 'NPM_READ_TOKEN' || 'GITHUB_TOKEN' }}
     steps:
-      - name: Checkout
+      - name: Checkout workspace
         uses: actions/checkout@v6
-        with:
-          submodules: recursive
+
+      - name: Clone app repositories at pinned commits
+        run: ./scripts/clone-apps
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -160,10 +164,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout
+      - name: Checkout workspace
         uses: actions/checkout@v6
-        with:
-          submodules: recursive
+
+      - name: Clone app repositories at pinned commits
+        run: ./scripts/clone-apps
 
       # Fails when a topic names a moved doc or directory, or an unknown
       # `./scripts/verify` target, so the map cannot rot silently.
