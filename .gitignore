@@ -4,5 +4,10 @@ apps/web-local-backup/
 
 .conversations
 .scratch
+
+# Independent app checkouts (own git repositories, cloned via scripts/clone-apps)
+apps/api/
+apps/web/
+
 # Local Archify authoring scratch
 .archify/

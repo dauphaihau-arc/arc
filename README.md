@@ -71,14 +71,14 @@ For technical implementation details, see:
 ## Engineering
 
 - **API contract** - the API authors one OpenAPI spec, generated in preview mode and committed, published as `@dauphaihau-arc/api-spec`, and compiled into committed frontend types; both repositories fail CI when the spec or generated types drift. [ADR 0007](./docs/adr/0007-the-api-contract-is-a-published-spec-package.md)
-- **CI and verification** - `./scripts/verify` runs focused or full checks (`api`, `spec`, `api-types`, `architecture`, `web`, `seller`, `admin`, `storefront`, `inventory`); [CI](./.github/workflows/verify.yml) runs `spec`, `permissions`, and `api-types` on every pull request and production push so the pinned submodule commits and their generated artifacts stay consistent.
+- **CI and verification** - the API and web repositories run their own CI; this workspace runs `./scripts/verify` locally for focused or full checks (`api`, `spec`, `api-types`, `architecture`, `web`, `seller`, `admin`, `storefront`, `inventory`).
 - **Decision records** - accepted architecture decisions live in [docs/adr](./docs/adr).
 - **Localization** - Storefront Language, Buyer Language Preference, Order Language, and buyer Outbound Message catalogs are documented in [Localization and Storefront Language](./docs/domain/localization/CONTEXT.md) and [ADR 0009](./docs/adr/0009-outbound-messages-use-recipient-language.md).
 - **Agent harness** - repository routers, focused per-area guidance, and `tools/agent/repo-map` keep agent-assisted changes scoped. [Harness engineering](./docs/architecture/harness-engineering.md)
 
 ## Workspace Structure
 
-This repository is the parent workspace for the Arc project. The application code lives in separate Git submodules so each app keeps its own history and remote repository.
+This repository is the parent workspace for the Arc project. The application code lives in its own repositories, cloned into `apps/` as independent Git checkouts, so each app keeps its own history and remote repository.
 
 - Parent workspace: [dauphaihau-arc/arc](https://github.com/dauphaihau-arc/arc)
 - Frontend app: [apps/web](apps/web) - [dauphaihau-arc/web](https://github.com/dauphaihau-arc/web)
@@ -86,12 +86,14 @@ This repository is the parent workspace for the Arc project. The application cod
 
 ## Setup
 ```bash
-git clone --recurse-submodules https://github.com/dauphaihau-arc/arc.git
+git clone https://github.com/dauphaihau-arc/arc.git
 cd arc
-git submodule update --init --recursive
+./scripts/clone-apps
 ```
 
-- [Local setup](./docs/local-setup.md) - install dependencies, seed demo data, and run the API, storefront, and seller app locally.
+`./scripts/clone-apps` clones `apps/api` and `apps/web` as independent Git checkouts on their default branches.
+
+- [Local setup](./docs/operations/local-setup.md) - install dependencies, seed demo data, and run the API, storefront, and seller app locally.
 
 ## Contact
 

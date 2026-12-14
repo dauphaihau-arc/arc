@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+clone_app() {
+  local name="$1" url="$2" dest
+  dest="$ROOT_DIR/apps/$name"
+
+  if [[ -d "$dest/.git" ]]; then
+    git -C "$dest" fetch -q --depth 1 origin
+    git -C "$dest" merge -q --ff-only FETCH_HEAD
+    return
+  fi
+
+  rm -rf "$dest"
+  git clone -q --depth 1 "$url" "$dest"
+}
+
+clone_app api "https://github.com/dauphaihau-arc/api.git"
+clone_app web "https://github.com/dauphaihau-arc/web.git"

@@ -4,19 +4,23 @@ Use this guide to run Arc on a local machine with seeded demo data.
 
 ## Prerequisites
 
-- Git with submodule support
+- Git 2.x
 - Docker and Docker Compose
 - `just`
 - Node.js `22.x` and PNPM `9.x` for the API
 - Node.js `20.20.2` and PNPM `9.x` for the web workspace
 
-## Clone And Submodules
+## Clone The Workspace
 
 ```bash
-git clone --recurse-submodules https://github.com/dauphaihau-arc/arc.git
+git clone https://github.com/dauphaihau-arc/arc.git
 cd arc
-git submodule update --init --recursive
+./scripts/clone-apps
 ```
+
+`apps/api` and `apps/web` are independent Git checkouts ignored by the parent
+workspace and cloned on their default branches; rerun `./scripts/clone-apps` to
+fast-forward them when they are clean. Commit and pull inside each app directory.
 
 ## Local URLs
 
