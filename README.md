@@ -2,6 +2,8 @@
 
 An e-commerce marketplace workspace where people come together to make, sell, buy, and collect unique items.
 
+![Arc storefront homepage](./assets/screenshots/storefront-homepage-fcd84f15d5d2.png)
+
 ## Demo
 
 | Resource | URL |
@@ -75,7 +77,7 @@ This repository is the parent workspace for the Arc project. The application cod
 
 ### Backend
 
-- **Framework and runtime** — [NestJS](https://nestjs.com/), Node.js 22, [Express](https://expressjs.com/)
+- **Framework and runtime** — [NestJS 11](https://nestjs.com/), Node.js 22, [Express 5](https://expressjs.com/)
 - **Database and ORM** — [PostgreSQL](https://www.postgresql.org/), [MikroORM](https://mikro-orm.io/)
 - **Cache, queues, and realtime** — [Redis](https://redis.io/), [BullMQ](https://bullmq.io/), [Socket.IO](https://socket.io/)
 - **Catalog search** — [MongoDB](https://www.mongodb.com/) with [Atlas Search](https://www.mongodb.com/products/platform/atlas-search) (optional)
