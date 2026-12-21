@@ -29,6 +29,17 @@ Issues and specs are tracked as local markdown under `.scratch/<feature-slug>/`.
 
 This repo uses a multi-context domain doc layout rooted at `CONTEXT-MAP.md`. See `docs/agents/domain.md`.
 
+### Evidence
+
+After a change verifies, capture the proof its change class requires and
+publish it to the pull request comment. See `docs/agents/evidence.md`.
+
+### Pull requests
+
+PR bodies follow `.github/pull_request_template.md`: Summary, Evidence, Merge
+Danger. The `pr` skill owns that shape; `docs/agents/evidence.md` owns what
+counts as evidence.
+
 ### API guidance
 
 For API work, read `apps/api/api/AGENTS.md`, then the focused files linked
