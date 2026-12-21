@@ -1,6 +1,6 @@
 ---
 name: pr
-description: "Use when writing a PR body."
+description: "Use when writing or updating a pull request body, or a PR comment that reports a change."
 metadata:
   credits:
     skill: show-me
@@ -9,7 +9,29 @@ metadata:
     url: "https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md"
 ---
 
-Use this template for writing the PR body:
+# Pull Request Body
+
+## This repository's overrides
+
+These win over the rest of this file.
+
+- **The body uses `.github/pull_request_template.md`.** Fill its sections in its
+  order. Do not add or rename headings.
+- **Evidence mechanics are not owned here.** What each change class needs, where
+  artifacts live, and how they are published are owned by
+  `docs/agents/evidence.md`. Do not restate capture commands in the PR body.
+- **Verification is not evidence.** `./scripts/verify <target>` passing belongs
+  in Evidence only as the "After" half of a before/after pair.
+- **Publishing:** `gh pr comment <number> -F <dir>/MANIFEST.md --attach
+  <dir>/<image>#<alt text>`, refreshed with `--edit-last`. The body itself is
+  set with `gh pr create --body-file <file>` or `gh pr edit <number>
+  --body-file <file>`.
+- **Domain language comes from the project's CONTEXT docs**, via
+  `docs/agents/domain.md` (`CONTEXT-MAP.md` and the relevant `CONTEXT.md`). Do
+  not invent terms the glossary avoids.
+- **No preamble.** The body starts at the `Summary` heading.
+
+## The template
 
 ```markdown
 ## Summary
@@ -34,7 +56,8 @@ Use this template for writing the PR body:
 
 ## Sections
 
-Skip all preambles and keep prose brief. Use the user's domain language from `GLOSSARY.md`.
+Skip all preambles and keep prose brief. Use the user's domain language from the
+project's CONTEXT docs (`CONTEXT-MAP.md` and the relevant `CONTEXT.md`).
 
 ### Summary
 
@@ -151,20 +174,35 @@ function expandSkill(command: string): string {
 
 #### Guidance
 
-Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the user's current question or the options to resolve the current discussion point.
-
-You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
+Place each visual next to the short text it supports. Keep only the calls,
+files, props, states, and boundaries needed to answer the reviewer's current
+question. You may use one of these, you may use several, it is unlikely you will
+use all of them.
 
 ### Evidence
 
-Concrete evidence that the change works. Show a before and after.
+Concrete evidence that the change works. Show a before and after. Gate and
+capture rules live in `docs/agents/evidence.md`.
 
-Screenshots are S-tier - when the environment is set up for it and the change is visual.
+Screenshots are S-tier when the environment is set up for it and the change is
+visual.
 
-Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
+Execution-based evidence is A-tier: test results, console output. Show the exact
+test that failed before and passes now, using pseudocode. "Tests are green" on
+its own is a claim, not evidence.
 
 ### Merge Danger
 
-Describe whether it's a one-way or two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors.
+Describe whether the change is a one-way or a two-way door. You can walk back
+through two-way doors, but not one-way doors. A PR that is cheap to roll back is
+lower risk. Destructive actions and hard-to-reverse decisions are one-way doors:
+schema migrations, removing a public API, deleting data, anything that ships
+outward.
 
-The blast radius is the potential impact or scope of the changes introduced by this PR. Consider all possibilities. Examples are layout shift, breakages for consumers, mobile responsiveness, etc.
+The blast radius is the potential impact or scope of the change. Consider all
+possibilities: layout shift, breakage for consumers, mobile responsiveness,
+background jobs, stored data formats.
+
+State the call even when it is obvious. A stated call is one the reviewer can
+disagree with; a hidden one is taken on trust, and the agent that wrote the
+change is the one grading it.
