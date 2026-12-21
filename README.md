@@ -74,6 +74,7 @@ This repository is the parent workspace for the Arc project. The application cod
 - **Charts** — [Chart.js](https://www.chartjs.org/) with [vue-chartjs](https://vue-chartjs.org/)
 - **Testing** — [Vitest](https://vitest.dev/), [Vue Test Utils](https://test-utils.vuejs.org/), [happy-dom](https://github.com/capricorn86/happy-dom)
 - **Linting** — [Oxlint](https://oxc.rs/) with type-aware rules and [@stylistic](https://eslint.style/) JS plugins; [ESLint](https://eslint.org/) for Vue SFC, Tailwind, and custom rules
+- **Type checking** — Nuxt `typecheck` (`vue-tsc`) for web apps and `tsc`/`vue-tsc` for workspace packages, run in one Turborepo task
 - **Language** — [TypeScript](https://www.typescriptlang.org/)
 
 ### Backend
@@ -89,6 +90,7 @@ This repository is the parent workspace for the Arc project. The application cod
 - **Observability** — [OpenTelemetry](https://opentelemetry.io/), [Sentry](https://sentry.io/), [Pino](https://getpino.io/)
 - **Testing** — [Jest](https://jestjs.io/)
 - **Linting** — [Oxlint](https://oxc.rs/) with type-aware rules and `@stylistic`/`check-file` JS plugins
+- **Type checking** — [tsrs](https://github.com/oxc-project/tsrs) 7.1 (Rust port of the TypeScript 7.1 compiler)
 - **Language** — [TypeScript](https://www.typescriptlang.org/)
 
 ### Tooling
