@@ -73,6 +73,7 @@ This repository is the parent workspace for the Arc project. The application cod
 - **Validation** — [Zod](https://zod.dev/)
 - **Charts** — [Chart.js](https://www.chartjs.org/) with [vue-chartjs](https://vue-chartjs.org/)
 - **Testing** — [Vitest](https://vitest.dev/), [Vue Test Utils](https://test-utils.vuejs.org/), [happy-dom](https://github.com/capricorn86/happy-dom)
+- **Linting** — [Oxlint](https://oxc.rs/) with type-aware rules and [@stylistic](https://eslint.style/) JS plugins; [ESLint](https://eslint.org/) for Vue SFC, Tailwind, and custom rules
 - **Language** — [TypeScript](https://www.typescriptlang.org/)
 
 ### Backend
@@ -87,13 +88,14 @@ This repository is the parent workspace for the Arc project. The application cod
 - **AI and notifications** — [OpenAI](https://openai.com/), [web-push](https://www.npmjs.com/package/web-push)
 - **Observability** — [OpenTelemetry](https://opentelemetry.io/), [Sentry](https://sentry.io/), [Pino](https://getpino.io/)
 - **Testing** — [Jest](https://jestjs.io/)
+- **Linting** — [Oxlint](https://oxc.rs/) with type-aware rules and `@stylistic`/`check-file` JS plugins
 - **Language** — [TypeScript](https://www.typescriptlang.org/)
 
 ### Tooling
 
 - **Monorepo** — [pnpm](https://pnpm.io/), [Turborepo](https://turborepo.com/)
 - **API contract** — OpenAPI spec published as `@dauphaihau-arc/api-spec`, consumed with [openapi-typescript](https://openapi-ts.dev/)
-- **Quality** — ESLint, Husky, lint-staged
+- **Quality** — [Oxlint](https://oxc.rs/) (type-aware, with `@stylistic` and `check-file` JS plugins), [ESLint](https://eslint.org/) (web Vue, Tailwind, and custom rules), Husky, lint-staged
 
 ## Engineering
 
