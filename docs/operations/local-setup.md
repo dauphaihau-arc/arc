@@ -65,6 +65,7 @@ Useful local endpoints after startup:
 - Readiness: `http://localhost:4000/health/ready`
 - Queues: `http://localhost:4000/ops/queues`
 - Grafana: `http://localhost:3001`
+- Observability flow diagram: [Observability Flow — Arc API](https://dauphaihau-arc.github.io/arc/observability-flow.html)
 
 ## Web Setup
 

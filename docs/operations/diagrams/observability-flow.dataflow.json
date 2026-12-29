@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Observability Flow — Arc API",
+    "subtitle": "Metrics, logs, and traces from API + worker to Grafana",
+    "locale": "en",
+    "output": "observability-flow.html",
+    "quality_profile": "showcase"
+  },
+  "stages": [
+    { "label": "Application" },
+    { "label": "Collect" },
+    { "label": "Store" },
+    { "label": "Query" }
+  ],
+  "nodes": [
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Arc API",
+      "sublabel": "arc-api · HTTP :4000",
+      "tag": "OTLP + Pino + /metrics",
+      "stage": 0,
+      "row": 0
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Arc Worker",
+      "sublabel": "arc-api-worker",
+      "tag": "OTLP + Pino",
+      "stage": 0,
+      "row": 2
+    },
+    {
+      "id": "otel",
+      "type": "cloud",
+      "label": "OTEL Collector",
+      "sublabel": "OTLP 4317 / 4318",
+      "tag": "batch traces",
+      "stage": 1,
+      "row": 0
+    },
+    {
+      "id": "prometheus",
+      "type": "database",
+      "label": "Prometheus",
+      "sublabel": "scrape /metrics · 15s",
+      "tag": "TSDB",
+      "stage": 1,
+      "row": 1
+    },
+    {
+      "id": "promtail",
+      "type": "backend",
+      "label": "Promtail",
+      "sublabel": "docker + host logs",
+      "tag": "label pipeline",
+      "stage": 1,
+      "row": 2
+    },
+    {
+      "id": "tempo",
+      "type": "database",
+      "label": "Tempo",
+      "sublabel": "trace store",
+      "tag": "OTLP receiver",
+      "stage": 2,
+      "row": 0
+    },
+    {
+      "id": "loki",
+      "type": "database",
+      "label": "Loki",
+      "sublabel": "log store",
+      "tag": "LogQL",
+      "stage": 2,
+      "row": 2
+    },
+    {
+      "id": "grafana",
+      "type": "frontend",
+      "label": "Grafana",
+      "sublabel": "local :3001 / Cloud",
+      "tag": "Explore",
+      "stage": 3,
+      "row": 1
+    }
+  ],
+  "flows": [
+    {
+      "id": "api-traces",
+      "from": "api",
+      "to": "otel",
+      "label": "OTLP traces",
+      "classification": "trace export",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "api-metrics",
+      "from": "api",
+      "to": "prometheus",
+      "label": "scrape /metrics",
+      "classification": "Prometheus pull",
+      "variant": "default",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "api-logs",
+      "from": "api",
+      "to": "promtail",
+      "label": "JSON logs",
+      "classification": "stdout / log file",
+      "variant": "default",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "worker-traces",
+      "from": "worker",
+      "to": "otel",
+      "label": "OTLP traces",
+      "classification": "trace export",
+      "variant": "emphasis"
+    },
+    {
+      "id": "worker-logs",
+      "from": "worker",
+      "to": "promtail",
+      "label": "JSON logs",
+      "classification": "container logs",
+      "variant": "default"
+    },
+    {
+      "id": "collector-tempo",
+      "from": "otel",
+      "to": "tempo",
+      "label": "OTLP → gRPC",
+      "classification": "batched trace export",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "promtail-loki",
+      "from": "promtail",
+      "to": "loki",
+      "label": "push logs",
+      "classification": "Loki push API",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "tempo-grafana",
+      "from": "tempo",
+      "to": "grafana",
+      "label": "traces",
+      "classification": "TraceQL queries",
+      "variant": "default"
+    },
+    {
+      "id": "prometheus-grafana",
+      "from": "prometheus",
+      "to": "grafana",
+      "label": "metrics",
+      "classification": "PromQL queries",
+      "variant": "default"
+    },
+    {
+      "id": "loki-grafana",
+      "from": "loki",
+      "to": "grafana",
+      "label": "logs",
+      "classification": "LogQL queries",
+      "variant": "default"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Three Signals",
+      "items": [
+        "Traces: API/worker → OTEL Collector → Tempo via OTLP",
+        "Metrics: Prometheus scrapes /metrics from the API only",
+        "Logs: Promtail ships API and worker JSON logs to Loki"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Trace ↔ Log Join",
+      "items": [
+        "Loki derived field parses 32-char traceId from JSON logs",
+        "Grafana links a log line directly to its Tempo trace",
+        "Worker is tagged OTEL_SERVICE_NAME=arc-api-worker"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Service Filtering",
+      "items": [
+        "Tempo: resource.service.name=\"arc-api\"",
+        "Loki (OTLP): service_name=\"arc-api\"; Promtail sets service=\"arc-api\"",
+        "Prometheus: job=\"arc-api\"; worker not scraped"
+      ]
+    }
+  ]
+}
