@@ -2,8 +2,8 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "Realtime Chat Main Flow",
-    "output": "realtime-main-flow.html",
+    "title": "Realtime Chat Flow",
+    "output": "realtime-flow.html",
     "quality_profile": "showcase",
     "locale": "en"
   },

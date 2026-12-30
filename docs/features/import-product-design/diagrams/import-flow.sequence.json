@@ -2,8 +2,8 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "Product Import Main Flow",
-    "output": "import-main-flow.html",
+    "title": "Product Import Flow",
+    "output": "import-flow.html",
     "quality_profile": "showcase",
     "locale": "en"
   },
@@ -59,17 +59,17 @@
     },
     {
       "from": 355,
-      "to": 580,
+      "to": 570,
       "label": "Upload + queue"
     },
     {
-      "from": 585,
-      "to": 875,
-      "label": "Worker processing"
+      "from": 575,
+      "to": 1100,
+      "label": "Worker processing + progress"
     },
     {
-      "from": 880,
-      "to": 1030,
+      "from": 1110,
+      "to": 1250,
       "label": "Report download"
     }
   ],
@@ -144,7 +144,7 @@
       "id": "store-source",
       "from": "api",
       "to": "storage",
-      "y": 500,
+      "y": 498,
       "label": "Store Import Source File",
       "variant": "default"
     },
@@ -152,7 +152,7 @@
       "id": "enqueue-job",
       "from": "api",
       "to": "queue",
-      "y": 530,
+      "y": 527,
       "label": "Enqueue Product Import Job",
       "variant": "emphasis"
     },
@@ -160,15 +160,23 @@
       "id": "queued-response",
       "from": "api",
       "to": "web",
-      "y": 560,
+      "y": 556,
       "label": "Product Import Job queued",
       "variant": "return"
+    },
+    {
+      "id": "subscribe-events",
+      "from": "web",
+      "to": "api",
+      "y": 585,
+      "label": "Subscribe to product import events",
+      "variant": "emphasis"
     },
     {
       "id": "process-job",
       "from": "queue",
       "to": "worker",
-      "y": 590,
+      "y": 615,
       "label": "Process Product Import Job",
       "variant": "dashed"
     },
@@ -176,7 +184,7 @@
       "id": "read-source",
       "from": "worker",
       "to": "storage",
-      "y": 620,
+      "y": 645,
       "label": "Read Import Source File",
       "variant": "default"
     },
@@ -184,15 +192,24 @@
       "id": "publish-progress-start",
       "from": "worker",
       "to": "api",
-      "y": 650,
-      "label": "Publish progress events",
+      "y": 675,
+      "label": "Publish queued or processing event",
       "variant": "dashed"
+    },
+    {
+      "id": "progress-payload",
+      "from": "api",
+      "to": "web",
+      "y": 705,
+      "label": "Progress payload",
+      "variant": "dashed",
+      "note": "Web updates processed, created, failed, total, unprocessed"
     },
     {
       "id": "create-row-draft",
       "from": "worker",
       "to": "catalog",
-      "y": 680,
+      "y": 760,
       "label": "Row valid: create no-option draft",
       "variant": "emphasis",
       "note": "Each Import Row: run Row Validation first; invalid row records failed outcome only, no Catalog write"
@@ -201,7 +218,7 @@
       "id": "publish-progress-row",
       "from": "worker",
       "to": "api",
-      "y": 740,
+      "y": 820,
       "label": "Publish progress event",
       "variant": "dashed",
       "note": "Record created outcome for a valid row, or failed outcome for an invalid row"
@@ -210,7 +227,7 @@
       "id": "store-report",
       "from": "worker",
       "to": "storage",
-      "y": 800,
+      "y": 880,
       "label": "Store Import Report CSV",
       "variant": "default"
     },
@@ -218,23 +235,55 @@
       "id": "mark-completed",
       "from": "worker",
       "to": "api",
-      "y": 830,
-      "label": "Mark job completed",
+      "y": 910,
+      "label": "Mark job completed or failed",
       "variant": "emphasis"
     },
     {
-      "id": "completion-signal",
+      "id": "terminal-payload",
       "from": "api",
       "to": "web",
-      "y": 860,
-      "label": "Completion event or status response",
+      "y": 940,
+      "label": "Terminal payload",
       "variant": "dashed"
+    },
+    {
+      "id": "final-status-request",
+      "from": "web",
+      "to": "api",
+      "y": 985,
+      "label": "GET /shops/:shop_id/products/imports/:import_id",
+      "variant": "emphasis"
+    },
+    {
+      "id": "final-status-response",
+      "from": "api",
+      "to": "web",
+      "y": 1015,
+      "label": "Final Product Import Job status",
+      "variant": "return"
+    },
+    {
+      "id": "stale-status-request",
+      "from": "web",
+      "to": "api",
+      "y": 1060,
+      "label": "Events become stale: GET /shops/:shop_id/products/imports/:import_id",
+      "variant": "emphasis"
+    },
+    {
+      "id": "stale-status-response",
+      "from": "api",
+      "to": "web",
+      "y": 1090,
+      "label": "Current Product Import Job status",
+      "variant": "return"
     },
     {
       "id": "show-results",
       "from": "web",
       "to": "seller",
-      "y": 890,
+      "y": 1120,
       "label": "Show result counts",
       "variant": "return"
     },
@@ -242,7 +291,7 @@
       "id": "download-report",
       "from": "seller",
       "to": "web",
-      "y": 920,
+      "y": 1150,
       "label": "Download report",
       "variant": "default"
     },
@@ -250,7 +299,7 @@
       "id": "report-request",
       "from": "web",
       "to": "api",
-      "y": 950,
+      "y": 1180,
       "label": "GET /shops/:shop_id/products/imports/:import_id/report",
       "variant": "emphasis"
     },
@@ -258,7 +307,7 @@
       "id": "read-report",
       "from": "api",
       "to": "storage",
-      "y": 980,
+      "y": 1210,
       "label": "Read Import Report",
       "variant": "default"
     },
@@ -266,7 +315,7 @@
       "id": "report-response",
       "from": "api",
       "to": "web",
-      "y": 1010,
+      "y": 1240,
       "label": "CSV attachment",
       "variant": "return"
     }
@@ -275,7 +324,7 @@
     {
       "participant": "web",
       "from": 165,
-      "to": 1020,
+      "to": 1245,
       "type": "frontend"
     },
     {
@@ -292,20 +341,38 @@
     },
     {
       "participant": "api",
-      "from": 645,
-      "to": 655,
+      "from": 580,
+      "to": 590,
       "type": "backend"
     },
     {
       "participant": "api",
-      "from": 825,
-      "to": 865,
+      "from": 670,
+      "to": 710,
       "type": "backend"
     },
     {
       "participant": "api",
-      "from": 945,
-      "to": 1015,
+      "from": 905,
+      "to": 945,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 980,
+      "to": 1020,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 1055,
+      "to": 1095,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 1175,
+      "to": 1245,
       "type": "backend"
     },
     {
@@ -316,20 +383,20 @@
     },
     {
       "participant": "storage",
-      "from": 615,
-      "to": 625,
+      "from": 640,
+      "to": 650,
       "type": "cloud"
     },
     {
       "participant": "storage",
-      "from": 795,
-      "to": 805,
+      "from": 875,
+      "to": 885,
       "type": "cloud"
     },
     {
       "participant": "storage",
-      "from": 975,
-      "to": 985,
+      "from": 1205,
+      "to": 1215,
       "type": "cloud"
     },
     {
@@ -340,20 +407,20 @@
     },
     {
       "participant": "queue",
-      "from": 585,
-      "to": 595,
+      "from": 610,
+      "to": 620,
       "type": "messagebus"
     },
     {
       "participant": "worker",
-      "from": 585,
-      "to": 835,
+      "from": 610,
+      "to": 945,
       "type": "backend"
     },
     {
       "participant": "catalog",
-      "from": 675,
-      "to": 690,
+      "from": 755,
+      "to": 770,
       "type": "backend"
     }
   ],
@@ -383,6 +450,24 @@
         "A valid row creates one no-option draft through product application use cases, not direct persistence writes",
         "Each draft has one Default Product Variant with zero selections and one Inventory Item holding price, stock, and optional SKU",
         "Row Validation failures affect only the invalid row; a Completed Import can still include failed rows"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Progress Counting",
+      "items": [
+        "Progress updates processed, created, failed, total, and unprocessed counts",
+        "Job statuses are queued, processing, completed, and failed",
+        "Completed means all parsed rows finished; it does not mean every row succeeded"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Terminal Or Stale",
+      "items": [
+        "When events continue, the completed or failed event is terminal",
+        "If the event stream becomes stale, the web client polls the Import Job status endpoint",
+        "Both paths resolve through GET /shops/:shop_id/products/imports/:import_id"
       ]
     }
   ]

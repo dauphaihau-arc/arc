@@ -156,8 +156,7 @@ Job summary fields:
 
 | Diagram | Answers |
 |---|---|
-| [Product Import Main Flow](diagrams/import-main-flow.html) | How a seller previews, uploads, and processes an XLSX import from template download through report download. |
-| [Product Import Progress](diagrams/import-progress.html) | How progress counts reach the seller and how terminal events or stale streams resolve job status. |
+| [Product Import Flow](diagrams/import-flow.html) | How a seller previews, uploads, and processes an XLSX import from template download through report download, including progress events, terminal or stale status resolution, and report download. |
 
 ## Related Documents
 

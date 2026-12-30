@@ -78,8 +78,7 @@ Unvalidated clients cannot keep a realtime connection open. Successful connectio
 
 | Diagram | Answers |
 |---|---|
-| [Realtime chat main flow](diagrams/realtime-main-flow.html) | End-to-end open, connect, subscribe, send, and fan-out with guards and failures. |
-| [Message creation and delivery](diagrams/realtime-message-delivery.html) | How a REST message write fans out to sender and recipient clients. |
+| [Realtime chat flow](diagrams/realtime-flow.html) | End-to-end open, connect, subscribe, send, fan-out to sender and recipient clients, and guarded failures. |
 
 ## REST Contract Notes
 
