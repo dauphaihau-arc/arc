@@ -1,0 +1,214 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Add Values or Expand Variant Dimensions",
+    "output": "variant-expand-dimensions.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "lanes": [
+    {
+      "id": "editor",
+      "label": "Seller Editor"
+    },
+    {
+      "id": "identity",
+      "label": "Variant Identity"
+    },
+    {
+      "id": "command",
+      "label": "Configuration Command"
+    },
+    {
+      "id": "exceptions",
+      "label": "Rejections",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "build_matrix",
+    "check_unchanged",
+    "keep_ids",
+    "acknowledge",
+    "check_reservations",
+    "commit"
+  ],
+  "nodes": [
+    {
+      "id": "build_matrix",
+      "lane": "editor",
+      "col": 0,
+      "type": "frontend",
+      "label": "Build target option matrix",
+      "sublabel": "complete options + variants"
+    },
+    {
+      "id": "check_unchanged",
+      "lane": "identity",
+      "col": 1,
+      "type": "backend",
+      "icon": "decision",
+      "label": "Combination unchanged?",
+      "sublabel": "compare target to current",
+      "explanation": "Each existing combination is compared with the target configuration before identity decisions."
+    },
+    {
+      "id": "keep_ids",
+      "lane": "identity",
+      "col": 2,
+      "type": "backend",
+      "label": "Keep variant + inventory IDs",
+      "sublabel": "unchanged combination"
+    },
+    {
+      "id": "create_replacement",
+      "lane": "identity",
+      "col": 2,
+      "type": "backend",
+      "label": "Create replacement",
+      "sublabel": "new combination",
+      "yOffset": 115,
+      "explanation": "Changed combinations receive new replacement identities and new combinations receive new identities."
+    },
+    {
+      "id": "require_review",
+      "lane": "identity",
+      "col": 3,
+      "type": "backend",
+      "label": "Require reviewed inventory",
+      "sublabel": "count + price",
+      "yOffset": 115,
+      "explanation": "Replacement and new combinations require explicit seller-reviewed count and price; old quantities are never copied or multiplied."
+    },
+    {
+      "id": "acknowledge",
+      "lane": "editor",
+      "col": 3,
+      "type": "frontend",
+      "label": "Acknowledge superseded",
+      "sublabel": "every superseded variant",
+      "explanation": "Every superseded variant must be acknowledged in the complete target configuration."
+    },
+    {
+      "id": "check_reservations",
+      "lane": "command",
+      "col": 4,
+      "type": "security",
+      "icon": "decision",
+      "label": "Reservations active?",
+      "sublabel": "on superseded inventory",
+      "explanation": "Superseded inventory with active Checkout Reservations blocks the configuration change."
+    },
+    {
+      "id": "commit",
+      "lane": "command",
+      "col": 5,
+      "type": "backend",
+      "icon": "success",
+      "label": "Commit complete target",
+      "sublabel": "one atomic change"
+    },
+    {
+      "id": "reject",
+      "lane": "exceptions",
+      "col": 4,
+      "type": "security",
+      "icon": "failure",
+      "label": "Reject configuration",
+      "sublabel": "stock + reservations stay put",
+      "explanation": "Reject without moving stock or reservations; superseded inventory retains its history."
+    }
+  ],
+  "edges": [
+    {
+      "id": "build-check",
+      "from": "build_matrix",
+      "to": "check_unchanged",
+      "label": "evaluate target matrix",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "unchanged-yes",
+      "from": "check_unchanged",
+      "to": "keep_ids",
+      "label": "Yes: unchanged",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "unchanged-no",
+      "from": "check_unchanged",
+      "to": "create_replacement",
+      "label": "No: changed",
+      "role": "branch"
+    },
+    {
+      "id": "replacement-review",
+      "from": "create_replacement",
+      "to": "require_review",
+      "label": "requires reviewed inventory",
+      "role": "branch"
+    },
+    {
+      "id": "review-acknowledge",
+      "from": "require_review",
+      "to": "acknowledge",
+      "label": "reviewed count + price",
+      "role": "branch"
+    },
+    {
+      "id": "keep-acknowledge",
+      "from": "keep_ids",
+      "to": "acknowledge",
+      "label": "identities preserved",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "acknowledge-check",
+      "from": "acknowledge",
+      "to": "check_reservations",
+      "label": "submit complete target",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "reservations-clear",
+      "from": "check_reservations",
+      "to": "commit",
+      "label": "No: no active reservations",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "reservations-blocked",
+      "from": "check_reservations",
+      "to": "reject",
+      "label": "Yes: active reservations",
+      "variant": "security",
+      "role": "error"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Preserved vs New Identities",
+      "items": [
+        "Adding Green to a Blue/Red option preserves Blue and Red combinations",
+        "Adding Size to a published Color-only Product changes the old combinations",
+        "Color-only identities remain historical; Color/Size combinations receive new identities"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Reviewed Inventory",
+      "items": [
+        "Counts are not copied into every generated row",
+        "The seller must review replacement inventory explicitly",
+        "An unwanted target combination remains present as inactive; leaving it out would create an incomplete matrix"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Seller Authors Product Pricing",
+    "output": "seller-creates-product-pricing.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "participants": [
+    {
+      "id": "seller",
+      "type": "external",
+      "label": "Seller",
+      "sublabel": "seller web"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Seller Web",
+      "sublabel": "product editor"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Variant Config",
+      "sublabel": "configuration API"
+    },
+    {
+      "id": "catalog",
+      "type": "backend",
+      "label": "Catalog Pricing",
+      "sublabel": "canonical prices"
+    },
+    {
+      "id": "projection",
+      "type": "backend",
+      "label": "Projection",
+      "sublabel": "catalog indexed prices"
+    },
+    {
+      "id": "fx",
+      "type": "backend",
+      "label": "FX Service",
+      "sublabel": "rate + rounding"
+    },
+    {
+      "id": "storefront",
+      "type": "frontend",
+      "label": "Storefront Reads",
+      "sublabel": "shopper views"
+    }
+  ],
+  "messages": [
+    {
+      "id": "edit",
+      "from": "seller",
+      "to": "web",
+      "y": 170,
+      "label": "Edit inventory or product base price"
+    },
+    {
+      "id": "put",
+      "from": "web",
+      "to": "api",
+      "y": 200,
+      "label": "PUT variant-configuration with versions + Idempotency-Key",
+      "variant": "emphasis",
+      "note": "API authorizes and validates the complete configuration"
+    },
+    {
+      "id": "commit",
+      "from": "api",
+      "to": "catalog",
+      "y": 270,
+      "label": "Commit configuration and base-price changes atomically",
+      "variant": "emphasis",
+      "note": "Close superseded active base price; insert replacement when changed"
+    },
+    {
+      "id": "commit_result",
+      "from": "catalog",
+      "to": "api",
+      "y": 345,
+      "label": "Configuration committed",
+      "variant": "return"
+    },
+    {
+      "id": "response",
+      "from": "api",
+      "to": "web",
+      "y": 375,
+      "label": "Normalized Product detail with current base prices",
+      "variant": "return"
+    },
+    {
+      "id": "dispatch",
+      "from": "api",
+      "to": "projection",
+      "y": 405,
+      "label": "Dispatch projection after successful command",
+      "variant": "dashed"
+    },
+    {
+      "id": "resolve",
+      "from": "projection",
+      "to": "catalog",
+      "y": 435,
+      "label": "Resolve active base or market price"
+    },
+    {
+      "id": "fx_rate",
+      "from": "projection",
+      "to": "fx",
+      "y": 465,
+      "label": "Resolve rate and rounding policy",
+      "note": "When an indexed market/currency needs conversion; then write price snapshots"
+    },
+    {
+      "id": "read",
+      "from": "storefront",
+      "to": "projection",
+      "y": 550,
+      "label": "Read configured market/currency pair"
+    },
+    {
+      "id": "read_result",
+      "from": "projection",
+      "to": "storefront",
+      "y": 580,
+      "label": "Backend-resolved display price",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "web",
+      "from": 165,
+      "to": 380
+    },
+    {
+      "participant": "api",
+      "from": 195,
+      "to": 410,
+      "type": "backend"
+    },
+    {
+      "participant": "catalog",
+      "from": 265,
+      "to": 350,
+      "type": "backend"
+    },
+    {
+      "participant": "projection",
+      "from": 400,
+      "to": 585,
+      "type": "backend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Decide Once, Project Everywhere",
+      "items": [
+        "Seller edits commit canonical base prices atomically",
+        "Each priced Inventory Item references a Product Variant, including the zero-selection default",
+        "Storefront receives backend-resolved display pricing"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Complete Command Only",
+      "items": [
+        "Configuration edits use PUT /v1/shops/:shop_id/products/:product_id/variant-configuration",
+        "Rejected edits must not partially apply their price changes",
+        "The current seller write API does not expose market override creation"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Projection Chooses the Source",
+      "items": [
+        "Catalog projection precomputes configured indexed market/currency pairs",
+        "Backend decides between an existing market override and base-price conversion",
+        "FX conversion applies only when the indexed market or currency needs it"
+      ]
+    }
+  ]
+}

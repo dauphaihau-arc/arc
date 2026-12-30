@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Realtime Chat Main Flow",
+    "output": "realtime-main-flow.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "User", "sublabel": "storefront or seller" },
+    { "id": "storefront", "type": "frontend", "label": "Storefront", "sublabel": "buyer chat" },
+    { "id": "realtime", "type": "backend", "label": "Realtime Gateway", "sublabel": "Socket.IO /ws" },
+    { "id": "chat", "type": "backend", "label": "Chat API", "sublabel": "REST writes" },
+    { "id": "delivery", "type": "messagebus", "label": "Realtime Delivery", "sublabel": "room fan-out" },
+    { "id": "seller", "type": "frontend", "label": "Seller Inbox", "sublabel": "seller chat" }
+  ],
+  "segments": [
+    { "from": 160, "to": 270, "label": "Open conversation" },
+    { "from": 320, "to": 470, "label": "Connect" },
+    { "from": 490, "to": 640, "label": "Subscribe" },
+    { "from": 660, "to": 835, "label": "Send + fan-out" }
+  ],
+  "messages": [
+    { "id": "open-conversation", "from": "user", "to": "storefront", "y": 170, "label": "Open or create a chat conversation", "variant": "emphasis" },
+    { "id": "create-conversation", "from": "storefront", "to": "chat", "y": 200, "label": "Create or get buyer-shop conversation", "variant": "emphasis" },
+    { "id": "publish-product-ref", "from": "chat", "to": "delivery", "y": 230, "label": "Publish product_reference message", "variant": "dashed", "note": "Product context provided: create product_reference if needed" },
+    { "id": "conversation-summary", "from": "chat", "to": "storefront", "y": 300, "label": "Conversation summary", "variant": "return" },
+    { "id": "connect-ws", "from": "storefront", "to": "realtime", "y": 330, "label": "Connect to /ws with session cookie", "variant": "emphasis" },
+    { "id": "unauthorized-error", "from": "realtime", "to": "storefront", "y": 360, "label": "Unauthorized connection error", "variant": "security", "note": "Session is invalid" },
+    { "id": "disconnect", "from": "realtime", "to": "storefront", "y": 410, "label": "Disconnect", "variant": "security" },
+    { "id": "connected", "from": "realtime", "to": "storefront", "y": 445, "label": "Connected", "variant": "return", "note": "Session is valid" },
+    { "id": "subscribe", "from": "storefront", "to": "realtime", "y": 500, "label": "Subscribe to conversation", "variant": "emphasis" },
+    { "id": "check-access", "from": "realtime", "to": "chat", "y": 530, "label": "Check conversation access" },
+    { "id": "subscription-forbidden", "from": "realtime", "to": "storefront", "y": 560, "label": "Subscription forbidden", "variant": "security", "note": "User cannot access conversation" },
+    { "id": "subscription-accepted", "from": "realtime", "to": "storefront", "y": 615, "label": "Subscription accepted", "variant": "return", "note": "User can access conversation" },
+    { "id": "send-message", "from": "user", "to": "storefront", "y": 670, "label": "Send message", "variant": "emphasis" },
+    { "id": "create-message", "from": "storefront", "to": "chat", "y": 700, "label": "Create message", "variant": "emphasis" },
+    { "id": "message-created", "from": "chat", "to": "storefront", "y": 730, "label": "Message created", "variant": "return" },
+    { "id": "new-message-available", "from": "chat", "to": "delivery", "y": 760, "label": "New chat message is available", "variant": "dashed" },
+    { "id": "push-storefront", "from": "delivery", "to": "storefront", "y": 790, "label": "Push new message event", "variant": "dashed" },
+    { "id": "push-seller", "from": "delivery", "to": "seller", "y": 820, "label": "Push new message event", "variant": "dashed" }
+  ],
+  "activations": [
+    { "participant": "storefront", "from": 165, "to": 825, "type": "frontend" },
+    { "participant": "chat", "from": 195, "to": 775, "type": "backend" },
+    { "participant": "realtime", "from": 325, "to": 660, "type": "backend" },
+    { "participant": "delivery", "from": 225, "to": 825, "type": "messagebus" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "REST Then Realtime",
+      "items": [
+        "REST is authoritative for conversation state and writes",
+        "Websocket delivers low-latency message events",
+        "Storefront opens the conversation before subscribing"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Guarded Access",
+      "items": [
+        "Connection shares the session boundary of authenticated APIs",
+        "Subscription is authorized before conversation events flow",
+        "Invalid sessions disconnect; forbidden subscriptions are rejected"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Product Context",
+      "items": [
+        "Product context is a generated product_reference message",
+        "Snapshot metadata is fallback; REST reads give viewer-specific card pricing"
+      ]
+    }
+  ]
+}

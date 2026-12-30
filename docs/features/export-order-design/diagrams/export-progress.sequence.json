@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Export Progress Flow",
+    "output": "export-progress.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "participants": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Seller Web",
+      "sublabel": "progress view"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Shop Order Export API",
+      "sublabel": "status + events"
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Export Worker",
+      "sublabel": "background job"
+    }
+  ],
+  "segments": [
+    {
+      "from": 148,
+      "to": 302,
+      "label": "Live progress"
+    },
+    {
+      "from": 306,
+      "to": 392,
+      "label": "Export completes"
+    },
+    {
+      "from": 396,
+      "to": 496,
+      "label": "Export fails"
+    },
+    {
+      "from": 500,
+      "to": 548,
+      "label": "Events stale: poll fallback"
+    }
+  ],
+  "messages": [
+    {
+      "id": "subscribe-events",
+      "from": "web",
+      "to": "api",
+      "y": 160,
+      "label": "Subscribe to user events",
+      "variant": "default"
+    },
+    {
+      "id": "poll-status",
+      "from": "web",
+      "to": "api",
+      "y": 188,
+      "label": "Poll export status",
+      "variant": "default"
+    },
+    {
+      "id": "publish-progress",
+      "from": "worker",
+      "to": "api",
+      "y": 216,
+      "label": "Publish queued or processing progress",
+      "variant": "dashed"
+    },
+    {
+      "id": "progress-payload",
+      "from": "api",
+      "to": "web",
+      "y": 244,
+      "label": "Progress payload",
+      "variant": "return",
+      "note": "Web updates percentage and row count"
+    },
+    {
+      "id": "publish-completed",
+      "from": "worker",
+      "to": "api",
+      "y": 312,
+      "label": "Publish completed event",
+      "variant": "dashed"
+    },
+    {
+      "id": "completed-payload",
+      "from": "api",
+      "to": "web",
+      "y": 340,
+      "label": "Completed payload",
+      "variant": "return"
+    },
+    {
+      "id": "download-export",
+      "from": "web",
+      "to": "api",
+      "y": 368,
+      "label": "Download export",
+      "variant": "emphasis"
+    },
+    {
+      "id": "publish-failed",
+      "from": "worker",
+      "to": "api",
+      "y": 404,
+      "label": "Publish failed event",
+      "variant": "dashed"
+    },
+    {
+      "id": "failed-payload",
+      "from": "api",
+      "to": "web",
+      "y": 432,
+      "label": "Failed payload",
+      "variant": "return",
+      "note": "Web shows failure state"
+    },
+    {
+      "id": "poll-fallback",
+      "from": "web",
+      "to": "api",
+      "y": 506,
+      "label": "GET /shops/:shop_id/orders/exports/:export_id",
+      "variant": "default"
+    },
+    {
+      "id": "current-status",
+      "from": "api",
+      "to": "web",
+      "y": 534,
+      "label": "Current export status",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "web",
+      "from": 154,
+      "to": 544,
+      "type": "frontend"
+    },
+    {
+      "participant": "api",
+      "from": 154,
+      "to": 540,
+      "type": "backend"
+    },
+    {
+      "participant": "worker",
+      "from": 210,
+      "to": 412,
+      "type": "backend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Events plus polling",
+      "items": [
+        "Live progress arrives through user events while the dialog is open",
+        "Status polling covers stale or unavailable event streams",
+        "Both delivery paths report queued, processing, completed, and failed states"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Completed",
+      "items": [
+        "Completed event and payload move the seller to download the export",
+        "The download itself goes through the authorized API endpoint"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Failed",
+      "items": [
+        "Failed event and payload show the failure state instead of a download",
+        "Polling observes the same failed state when events are unavailable"
+      ]
+    }
+  ]
+}

@@ -116,7 +116,6 @@ topic_checkout() {
   section "Docs"
   items \
     "docs/features/checkout/README.md" \
-    "docs/features/checkout/flow.md" \
     "docs/features/checkout/diagrams" \
     "apps/api/api/docs/features/checkout-quote-design.md" \
     "apps/api/api/docs/features/checkout-transactional-outbox.md" \
@@ -237,7 +236,7 @@ topic_product-import() {
   section "Docs"
   items \
     "docs/features/import-product-design/README.md" \
-    "docs/features/import-product-design/flow.md" \
+    "docs/features/import-product-design/diagrams" \
     "apps/api/api/docs/adrs/004-product-xlsx-import.md"
   section "API"
   items \
@@ -265,7 +264,7 @@ topic_multi-currency() {
   section "Docs"
   items \
     "docs/features/multi-currency-pricing/README.md" \
-    "docs/features/multi-currency-pricing/flow.md" \
+    "docs/features/multi-currency-pricing/diagrams" \
     "apps/api/api/docs/features/multi-currency/design.md" \
     "apps/api/api/docs/features/multi-currency/variant-prices-table.md" \
     "apps/api/api/docs/adrs/001-adopt-canonical-catalog-pricing-with-quote-based-multi-currency-checkout.md"
@@ -413,7 +412,7 @@ topic_realtime-chat() {
   section "Docs"
   items \
     "docs/features/realtime-chat/README.md" \
-    "docs/features/realtime-chat/flow.md"
+    "docs/features/realtime-chat/diagrams"
   section "API"
   items \
     "apps/api/api/src/domains/chat" \
@@ -466,7 +465,7 @@ topic_order-export() {
   section "Docs"
   items \
     "docs/features/export-order-design/README.md" \
-    "docs/features/export-order-design/flow.md" \
+    "docs/features/export-order-design/diagrams" \
     "apps/api/api/docs/adrs/003-shop-order-csv-export.md" \
     "apps/api/api/docs/features/shop-order-export-glossary.md"
   section "API"

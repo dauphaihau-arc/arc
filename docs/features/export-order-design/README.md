@@ -8,6 +8,17 @@ The feature supports small direct downloads and larger asynchronous exports with
 
 Order Export is seller-owned operational reporting. It is not buyer-facing order history, accounting reconciliation, audit-log export, or marketplace-wide analytics.
 
+## Diagrams
+
+| Diagram | Answers |
+|---|---|
+| [Export main flow](diagrams/export-main-flow.html) | How the seller starts an export, and where small direct CSV and larger asynchronous paths diverge and finish. |
+| [Start export](diagrams/export-start.html) | How the dialog turns range, timezone, filters, and columns into an authorized export request snapshot. |
+| [Export progress](diagrams/export-progress.html) | How events and polling deliver progress, completed, and failed states to the seller app. |
+| [Asynchronous processing](diagrams/export-async-processing.html) | How the worker loops over row batches, stores the completed CSV, and reports completion. |
+| [Download completed export](diagrams/export-download.html) | How the API rechecks access, validates ownership and completion, and streams the private CSV. |
+| [Export failure](diagrams/export-failure.html) | What happens to export state, progress delivery, and the seller view when processing fails. |
+
 ## Goals
 
 - Let sellers export order data using the same filter boundary as the seller orders list.
@@ -89,6 +100,8 @@ Behavior:
 - progress is reported while rows are processed
 - the completed CSV is stored privately
 - the seller can download the CSV through an authorized endpoint
+
+The worker restores the stored filter and column snapshot instead of reading the seller's current browser state. The completion notification stores enough routing data for the seller to download the same export later.
 
 Completed asynchronous exports currently expire after seven days.
 
@@ -172,6 +185,5 @@ If background processing fails:
 
 ## Related Documents
 
-- [Flow](flow.md)
 - [Shop Order CSV Export ADR](../../../apps/api/api/docs/adrs/003-shop-order-csv-export.md)
 - [Shop Order Export Glossary](../../../apps/api/api/docs/shop-order-export-glossary.md)

@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Template Validation Failure",
+    "output": "import-template-validation-failure.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "participants": [
+    {
+      "id": "seller",
+      "type": "external",
+      "label": "Seller",
+      "sublabel": "product import page"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Seller Web",
+      "sublabel": "upload form"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Shop Product Import API",
+      "sublabel": "template validation"
+    }
+  ],
+  "segments": [
+    { "from": 150, "to": 230, "label": "Upload + template validation" },
+    { "from": 240, "to": 310, "label": "Rejected upload + retry path" }
+  ],
+  "messages": [
+    {
+      "id": "start-import",
+      "from": "seller",
+      "to": "web",
+      "y": 170,
+      "label": "Start import",
+      "variant": "default"
+    },
+    {
+      "id": "create-import",
+      "from": "web",
+      "to": "api",
+      "y": 200,
+      "label": "POST /shops/:shop_id/products/imports",
+      "variant": "emphasis",
+      "note": "API runs Template Validation before storing or queueing anything"
+    },
+    {
+      "id": "template-error",
+      "from": "api",
+      "to": "web",
+      "y": 260,
+      "label": "400 template error",
+      "variant": "security"
+    },
+    {
+      "id": "show-error",
+      "from": "web",
+      "to": "seller",
+      "y": 290,
+      "label": "Show upload error and retry path",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    { "participant": "web", "from": 165, "to": 305, "type": "frontend" },
+    { "participant": "api", "from": 195, "to": 265, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Fail Before Rows",
+      "items": [
+        "Template Validation failures stop the import before a Product Import Job creates rows",
+        "No source file is stored or job enqueued on this path",
+        "The seller sees the upload error and retry path"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Template Constraints",
+      "items": [
+        "Upload format is .xlsx only, up to 10 MB and 1,000 product rows",
+        "Required sheet contract is Metadata and Products with template_version product-import-v1",
+        "Formula cells are unsupported"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Asynchronous Export Processing",
+    "output": "export-async-processing.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "participants": [
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Export Worker",
+      "sublabel": "background job"
+    },
+    {
+      "id": "orders",
+      "type": "database",
+      "label": "Order Data",
+      "sublabel": "seller-visible rows"
+    },
+    {
+      "id": "storage",
+      "type": "cloud",
+      "label": "Private Storage",
+      "sublabel": "export CSV"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Shop Order Export API",
+      "sublabel": "export state + progress"
+    },
+    {
+      "id": "notifications",
+      "type": "messagebus",
+      "label": "Notifications",
+      "sublabel": "in-app"
+    }
+  ],
+  "segments": [
+    {
+      "from": 148,
+      "to": 204,
+      "label": "Claim job"
+    },
+    {
+      "from": 208,
+      "to": 318,
+      "label": "Loop: export row batches"
+    },
+    {
+      "from": 322,
+      "to": 436,
+      "label": "Complete and notify"
+    }
+  ],
+  "messages": [
+    {
+      "id": "mark-processing",
+      "from": "worker",
+      "to": "api",
+      "y": 160,
+      "label": "Mark export processing",
+      "variant": "default"
+    },
+    {
+      "id": "initial-progress",
+      "from": "worker",
+      "to": "api",
+      "y": 188,
+      "label": "Publish initial progress",
+      "variant": "dashed"
+    },
+    {
+      "id": "read-orders",
+      "from": "worker",
+      "to": "orders",
+      "y": 216,
+      "label": "Read seller-visible order rows",
+      "variant": "default"
+    },
+    {
+      "id": "matching-rows",
+      "from": "orders",
+      "to": "worker",
+      "y": 244,
+      "label": "Matching rows",
+      "variant": "return",
+      "note": "Worker appends rows to CSV"
+    },
+    {
+      "id": "publish-progress",
+      "from": "worker",
+      "to": "api",
+      "y": 300,
+      "label": "Publish progress",
+      "variant": "dashed"
+    },
+    {
+      "id": "store-csv",
+      "from": "worker",
+      "to": "storage",
+      "y": 332,
+      "label": "Store completed CSV",
+      "variant": "default"
+    },
+    {
+      "id": "mark-completed",
+      "from": "worker",
+      "to": "api",
+      "y": 360,
+      "label": "Mark export completed",
+      "variant": "default"
+    },
+    {
+      "id": "create-notification",
+      "from": "worker",
+      "to": "notifications",
+      "y": 388,
+      "label": "Create completion notification",
+      "variant": "dashed"
+    },
+    {
+      "id": "publish-completed",
+      "from": "worker",
+      "to": "api",
+      "y": 416,
+      "label": "Publish completed progress",
+      "variant": "dashed"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "worker",
+      "from": 154,
+      "to": 430,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 154,
+      "to": 424,
+      "type": "backend"
+    },
+    {
+      "participant": "orders",
+      "from": 210,
+      "to": 250,
+      "type": "database"
+    },
+    {
+      "participant": "storage",
+      "from": 326,
+      "to": 338,
+      "type": "cloud"
+    },
+    {
+      "participant": "notifications",
+      "from": 382,
+      "to": 394,
+      "type": "messagebus"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Stored snapshot",
+      "items": [
+        "Processing restores the stored filter and column snapshot",
+        "It does not read the seller's current browser state"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Loop over row batches",
+      "items": [
+        "Each batch reads seller-visible order rows",
+        "Worker appends CSV rows and publishes progress for the loop",
+        "Temporary files are cleaned up whether processing succeeds or fails"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Completion",
+      "items": [
+        "Completed CSV is stored privately before the export is marked completed",
+        "Completion notification and completed progress are published by the worker"
+      ]
+    }
+  ]
+}

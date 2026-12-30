@@ -1,0 +1,389 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Product Import Main Flow",
+    "output": "import-main-flow.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "participants": [
+    {
+      "id": "seller",
+      "type": "external",
+      "label": "Seller",
+      "sublabel": "product import page"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Seller Web",
+      "sublabel": "preview + upload"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Import API",
+      "sublabel": "auth + validation"
+    },
+    {
+      "id": "storage",
+      "type": "cloud",
+      "label": "Private Storage",
+      "sublabel": "source file + report"
+    },
+    {
+      "id": "queue",
+      "type": "messagebus",
+      "label": "Job Queue",
+      "sublabel": "import jobs"
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Import Worker",
+      "sublabel": "row checks + drafts"
+    },
+    {
+      "id": "catalog",
+      "type": "backend",
+      "label": "Product Catalog",
+      "sublabel": "drafts + inventory"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 340,
+      "label": "Template + preview"
+    },
+    {
+      "from": 355,
+      "to": 580,
+      "label": "Upload + queue"
+    },
+    {
+      "from": 585,
+      "to": 875,
+      "label": "Worker processing"
+    },
+    {
+      "from": 880,
+      "to": 1030,
+      "label": "Report download"
+    }
+  ],
+  "messages": [
+    {
+      "id": "open-import",
+      "from": "seller",
+      "to": "web",
+      "y": 170,
+      "label": "Open Products > Import Products",
+      "variant": "default"
+    },
+    {
+      "id": "download-template",
+      "from": "seller",
+      "to": "web",
+      "y": 200,
+      "label": "Download Import Template",
+      "variant": "default"
+    },
+    {
+      "id": "template-request",
+      "from": "web",
+      "to": "api",
+      "y": 230,
+      "label": "GET /shops/:shop_id/products/imports/template",
+      "variant": "emphasis"
+    },
+    {
+      "id": "template-response",
+      "from": "api",
+      "to": "web",
+      "y": 260,
+      "label": "XLSX Import Template",
+      "variant": "return"
+    },
+    {
+      "id": "select-file",
+      "from": "seller",
+      "to": "web",
+      "y": 290,
+      "label": "Select filled XLSX",
+      "variant": "default",
+      "note": "Web builds Import Preview with SheetJS"
+    },
+    {
+      "id": "advisory-preview",
+      "from": "web",
+      "to": "seller",
+      "y": 350,
+      "label": "Show advisory validation for first 10 preview rows",
+      "variant": "return"
+    },
+    {
+      "id": "start-import",
+      "from": "seller",
+      "to": "web",
+      "y": 380,
+      "label": "Start import",
+      "variant": "default"
+    },
+    {
+      "id": "create-import",
+      "from": "web",
+      "to": "api",
+      "y": 410,
+      "label": "POST /shops/:shop_id/products/imports",
+      "variant": "emphasis",
+      "note": "Original XLSX multipart file + idempotency key; API authorizes shop management and runs Template Validation"
+    },
+    {
+      "id": "store-source",
+      "from": "api",
+      "to": "storage",
+      "y": 500,
+      "label": "Store Import Source File",
+      "variant": "default"
+    },
+    {
+      "id": "enqueue-job",
+      "from": "api",
+      "to": "queue",
+      "y": 530,
+      "label": "Enqueue Product Import Job",
+      "variant": "emphasis"
+    },
+    {
+      "id": "queued-response",
+      "from": "api",
+      "to": "web",
+      "y": 560,
+      "label": "Product Import Job queued",
+      "variant": "return"
+    },
+    {
+      "id": "process-job",
+      "from": "queue",
+      "to": "worker",
+      "y": 590,
+      "label": "Process Product Import Job",
+      "variant": "dashed"
+    },
+    {
+      "id": "read-source",
+      "from": "worker",
+      "to": "storage",
+      "y": 620,
+      "label": "Read Import Source File",
+      "variant": "default"
+    },
+    {
+      "id": "publish-progress-start",
+      "from": "worker",
+      "to": "api",
+      "y": 650,
+      "label": "Publish progress events",
+      "variant": "dashed"
+    },
+    {
+      "id": "create-row-draft",
+      "from": "worker",
+      "to": "catalog",
+      "y": 680,
+      "label": "Row valid: create no-option draft",
+      "variant": "emphasis",
+      "note": "Each Import Row: run Row Validation first; invalid row records failed outcome only, no Catalog write"
+    },
+    {
+      "id": "publish-progress-row",
+      "from": "worker",
+      "to": "api",
+      "y": 740,
+      "label": "Publish progress event",
+      "variant": "dashed",
+      "note": "Record created outcome for a valid row, or failed outcome for an invalid row"
+    },
+    {
+      "id": "store-report",
+      "from": "worker",
+      "to": "storage",
+      "y": 800,
+      "label": "Store Import Report CSV",
+      "variant": "default"
+    },
+    {
+      "id": "mark-completed",
+      "from": "worker",
+      "to": "api",
+      "y": 830,
+      "label": "Mark job completed",
+      "variant": "emphasis"
+    },
+    {
+      "id": "completion-signal",
+      "from": "api",
+      "to": "web",
+      "y": 860,
+      "label": "Completion event or status response",
+      "variant": "dashed"
+    },
+    {
+      "id": "show-results",
+      "from": "web",
+      "to": "seller",
+      "y": 890,
+      "label": "Show result counts",
+      "variant": "return"
+    },
+    {
+      "id": "download-report",
+      "from": "seller",
+      "to": "web",
+      "y": 920,
+      "label": "Download report",
+      "variant": "default"
+    },
+    {
+      "id": "report-request",
+      "from": "web",
+      "to": "api",
+      "y": 950,
+      "label": "GET /shops/:shop_id/products/imports/:import_id/report",
+      "variant": "emphasis"
+    },
+    {
+      "id": "read-report",
+      "from": "api",
+      "to": "storage",
+      "y": 980,
+      "label": "Read Import Report",
+      "variant": "default"
+    },
+    {
+      "id": "report-response",
+      "from": "api",
+      "to": "web",
+      "y": 1010,
+      "label": "CSV attachment",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "web",
+      "from": 165,
+      "to": 1020,
+      "type": "frontend"
+    },
+    {
+      "participant": "api",
+      "from": 225,
+      "to": 265,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 405,
+      "to": 565,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 645,
+      "to": 655,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 825,
+      "to": 865,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 945,
+      "to": 1015,
+      "type": "backend"
+    },
+    {
+      "participant": "storage",
+      "from": 495,
+      "to": 505,
+      "type": "cloud"
+    },
+    {
+      "participant": "storage",
+      "from": 615,
+      "to": 625,
+      "type": "cloud"
+    },
+    {
+      "participant": "storage",
+      "from": 795,
+      "to": 805,
+      "type": "cloud"
+    },
+    {
+      "participant": "storage",
+      "from": 975,
+      "to": 985,
+      "type": "cloud"
+    },
+    {
+      "participant": "queue",
+      "from": 525,
+      "to": 535,
+      "type": "messagebus"
+    },
+    {
+      "participant": "queue",
+      "from": 585,
+      "to": 595,
+      "type": "messagebus"
+    },
+    {
+      "participant": "worker",
+      "from": 585,
+      "to": 835,
+      "type": "backend"
+    },
+    {
+      "participant": "catalog",
+      "from": 675,
+      "to": 690,
+      "type": "backend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Advisory Preview",
+      "items": [
+        "Browser Import Preview uses SheetJS and validates only the displayed preview rows",
+        "Preview shows at most 10 product rows and is advisory; backend Template Validation and Row Validation are authoritative",
+        "The frontend uploads the original XLSX, not parsed SheetJS JSON"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Template Contract",
+      "items": [
+        "Template Validation failures stop the whole import before any Import Row creates a draft",
+        "Upload uses the original XLSX multipart file plus an idempotency key to prevent duplicate Import Jobs",
+        "Authorized seller product management boundary applies to the import request"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "One Row, One Draft",
+      "items": [
+        "A valid row creates one no-option draft through product application use cases, not direct persistence writes",
+        "Each draft has one Default Product Variant with zero selections and one Inventory Item holding price, stock, and optional SKU",
+        "Row Validation failures affect only the invalid row; a Completed Import can still include failed rows"
+      ]
+    }
+  ]
+}

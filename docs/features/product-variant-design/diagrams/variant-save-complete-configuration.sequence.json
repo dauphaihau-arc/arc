@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Save a Complete Variant Configuration",
+    "output": "variant-save-complete-configuration.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "participants": [
+    { "id": "seller", "type": "external", "label": "Seller", "sublabel": "product editor" },
+    { "id": "web", "type": "frontend", "label": "Seller Editor", "sublabel": "complete matrix form" },
+    { "id": "api", "type": "backend", "label": "Configuration Command", "sublabel": "atomic target" },
+    { "id": "db", "type": "database", "label": "Product + Inventory DB", "sublabel": "canonical state" },
+    { "id": "projection", "type": "backend", "label": "Catalog Projection", "sublabel": "read model" }
+  ],
+  "messages": [
+    { "id": "load", "from": "web", "to": "api", "y": 170, "label": "load Product detail", "variant": "emphasis" },
+    { "id": "detail", "from": "api", "to": "web", "y": 200, "label": "options, selections, inventory, versions", "variant": "return" },
+    { "id": "edit", "from": "seller", "to": "web", "y": 230, "label": "edit complete intended configuration" },
+    {
+      "id": "put",
+      "from": "web",
+      "to": "api",
+      "y": 260,
+      "label": "PUT variant-configuration + Idempotency-Key",
+      "variant": "emphasis",
+      "note": "authorize shop + validate target matrix"
+    },
+    { "id": "begin", "from": "api", "to": "db", "y": 320, "label": "begin transaction; lock Product + inventory", "variant": "emphasis" },
+    { "id": "validate", "from": "api", "to": "db", "y": 350, "label": "validate versions, ownership, SKUs, reservations" },
+    { "id": "persist", "from": "api", "to": "db", "y": 380, "label": "persist configuration, inventory, prices, mutations", "variant": "emphasis" },
+    { "id": "commit", "from": "api", "to": "db", "y": 410, "label": "increment Product Version once; commit", "variant": "emphasis" },
+    { "id": "dispatch", "from": "api", "to": "projection", "y": 440, "label": "dispatch catalog projection", "variant": "dashed" },
+    { "id": "updated", "from": "api", "to": "web", "y": 470, "label": "updated normalized detail", "variant": "return" },
+    { "id": "rehydrate", "from": "web", "to": "seller", "y": 500, "label": "rehydrate saved state", "variant": "return" },
+    {
+      "id": "rollback",
+      "from": "api",
+      "to": "db",
+      "y": 535,
+      "label": "on conflict or invalid target: roll back",
+      "variant": "security",
+      "note": "No partial write; a label edit never commits alone"
+    },
+    { "id": "error", "from": "api", "to": "web", "y": 600, "label": "error + current Product for configuration conflicts", "variant": "security" },
+    { "id": "recover", "from": "web", "to": "seller", "y": 630, "label": "preserve intent; show recovery state", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "web", "from": 165, "to": 635, "type": "frontend" },
+    { "participant": "api", "from": 165, "to": 605, "type": "backend" },
+    { "participant": "db", "from": 315, "to": 545, "type": "database" },
+    { "participant": "projection", "from": 435, "to": 450, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Atomic Configuration Boundary",
+      "items": [
+        "The transaction is the configuration boundary, not the whole multi-section seller form",
+        "A successful configuration increments Product Version once",
+        "Failure rolls back the transaction without partial writes"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Projection Follows Commit",
+      "items": [
+        "Catalog projection is dispatched only after the command succeeds",
+        "Projection follows the committed canonical state",
+        "It is not a substitute for current purchase-eligibility checks"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Conflict Recovery",
+      "items": [
+        "Configuration conflicts return current Product state",
+        "The editor preserves seller intent and shows a recovery state",
+        "Saved state rehydrates from the updated normalized detail"
+      ]
+    }
+  ]
+}

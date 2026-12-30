@@ -133,9 +133,11 @@ Job summary fields:
 - Row Validation failures affect only the invalid Import Row.
 - SKU Conflict fails affected rows instead of updating existing products.
 - Valid rows create drafts through existing product application use cases, not direct persistence writes.
-- Imported price, stock, and SKU belong to the Default Product Variant's Inventory Item. The template does not accept variant IDs or option matrices.
+- Imported price, stock (count), and optional SKU belong to the Default Product Variant's Inventory Item. The template does not accept variant IDs or option matrices, and the normalized model does not add option-matrix columns to the XLSX template.
 - Import Request Idempotency prevents duplicate Product Import Jobs.
-- Row Import Attempt tracking prevents duplicate draft creation when worker processing is retried.
+- Row Import Attempt tracking prevents duplicate draft creation when worker processing is retried; worker retries must not recreate drafts for rows already recorded as created.
+- Failed rows record an error code and message in the Import Report; an invalid row affects only itself, and a Completed Import can still include failed rows.
+- Progress events push queued/processing and terminal completed/failed payloads; when events become stale, the client falls back to `GET /shops/:shop_id/products/imports/:import_id` for the current Product Import Job status.
 - Import Source Files and Import Reports are private artifacts exposed only through authorized API endpoints.
 
 ## Constraints
@@ -150,8 +152,17 @@ Job summary fields:
 - Source XLSX files are retained for 7 days.
 - CSV reports are retained for 30 days.
 
+## Diagrams
+
+| Diagram | Answers |
+|---|---|
+| [Product Import Main Flow](diagrams/import-main-flow.html) | How a seller previews, uploads, and processes an XLSX import from template download through report download. |
+| [Product Import Progress](diagrams/import-progress.html) | How progress counts reach the seller and how terminal events or stale streams resolve job status. |
+| [Template Validation Failure](diagrams/import-template-validation-failure.html) | How an invalid template stops the import before any job or row is created. |
+| [Row Validation Failure](diagrams/import-row-failure.html) | How valid rows create drafts while failed rows are recorded locally without blocking the import. |
+| [Product Import Retry](diagrams/import-retry.html) | How a retried job skips already-created rows and only attempts draft creation for missing rows. |
+
 ## Related Documents
 
-- [Flow](flow.md)
 - [Product Variant Design](../product-variant-design/README.md)
 - [ADR-004: Use Draft-Only Asynchronous XLSX Product Import](../../../apps/api/api/docs/adrs/004-product-xlsx-import.md)

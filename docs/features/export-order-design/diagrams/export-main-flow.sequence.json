@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Export Order Main Flow",
+    "output": "export-main-flow.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "participants": [
+    {
+      "id": "seller",
+      "type": "external",
+      "label": "Seller",
+      "sublabel": "orders page"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Seller Web",
+      "sublabel": "export dialog"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Shop Order Export API",
+      "sublabel": "authorize + jobs"
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Export Worker",
+      "sublabel": "background job"
+    },
+    {
+      "id": "storage",
+      "type": "cloud",
+      "label": "Private Storage",
+      "sublabel": "export CSV"
+    },
+    {
+      "id": "notifications",
+      "type": "messagebus",
+      "label": "Notifications",
+      "sublabel": "in-app"
+    }
+  ],
+  "segments": [
+    {
+      "from": 148,
+      "to": 300,
+      "label": "Open and start export"
+    },
+    {
+      "from": 304,
+      "to": 372,
+      "label": "Small export: direct CSV"
+    },
+    {
+      "from": 376,
+      "to": 692,
+      "label": "Larger export: queued job + download"
+    }
+  ],
+  "messages": [
+    {
+      "id": "open-orders",
+      "from": "seller",
+      "to": "web",
+      "y": 160,
+      "label": "Open seller orders",
+      "variant": "default"
+    },
+    {
+      "id": "open-dialog",
+      "from": "seller",
+      "to": "web",
+      "y": 190,
+      "label": "Open export dialog",
+      "variant": "default",
+      "note": "Web captures filters, date range, timezone, and columns"
+    },
+    {
+      "id": "start-export",
+      "from": "web",
+      "to": "api",
+      "y": 250,
+      "label": "Start export",
+      "variant": "emphasis",
+      "note": "API authorizes shop management"
+    },
+    {
+      "id": "small-csv",
+      "from": "api",
+      "to": "web",
+      "y": 312,
+      "label": "CSV download response",
+      "variant": "return",
+      "note": "Small export: API generates CSV"
+    },
+    {
+      "id": "small-download",
+      "from": "web",
+      "to": "seller",
+      "y": 364,
+      "label": "Download CSV",
+      "variant": "return"
+    },
+    {
+      "id": "queued-response",
+      "from": "api",
+      "to": "web",
+      "y": 400,
+      "label": "Export queued",
+      "variant": "return",
+      "note": "Larger export: API stores job snapshot"
+    },
+    {
+      "id": "process-job",
+      "from": "api",
+      "to": "worker",
+      "y": 454,
+      "label": "Process export job",
+      "variant": "dashed"
+    },
+    {
+      "id": "publish-progress",
+      "from": "worker",
+      "to": "api",
+      "y": 482,
+      "label": "Publish queued or processing progress",
+      "variant": "dashed"
+    },
+    {
+      "id": "store-csv",
+      "from": "worker",
+      "to": "storage",
+      "y": 510,
+      "label": "Store completed CSV",
+      "variant": "default"
+    },
+    {
+      "id": "create-notification",
+      "from": "worker",
+      "to": "notifications",
+      "y": 538,
+      "label": "Create completion notification",
+      "variant": "dashed"
+    },
+    {
+      "id": "publish-completed",
+      "from": "worker",
+      "to": "api",
+      "y": 566,
+      "label": "Publish completed progress",
+      "variant": "dashed"
+    },
+    {
+      "id": "download-completed",
+      "from": "web",
+      "to": "api",
+      "y": 594,
+      "label": "Download completed export",
+      "variant": "emphasis"
+    },
+    {
+      "id": "read-csv",
+      "from": "api",
+      "to": "storage",
+      "y": 622,
+      "label": "Read private CSV",
+      "variant": "default"
+    },
+    {
+      "id": "async-csv",
+      "from": "api",
+      "to": "web",
+      "y": 650,
+      "label": "CSV download response",
+      "variant": "return"
+    },
+    {
+      "id": "async-download",
+      "from": "web",
+      "to": "seller",
+      "y": 678,
+      "label": "Download CSV",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "web",
+      "from": 154,
+      "to": 688,
+      "type": "frontend"
+    },
+    {
+      "participant": "api",
+      "from": 244,
+      "to": 366,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 394,
+      "to": 662,
+      "type": "backend"
+    },
+    {
+      "participant": "worker",
+      "from": 448,
+      "to": 572,
+      "type": "backend"
+    },
+    {
+      "participant": "storage",
+      "from": 504,
+      "to": 518,
+      "type": "cloud"
+    },
+    {
+      "participant": "storage",
+      "from": 616,
+      "to": 628,
+      "type": "cloud"
+    },
+    {
+      "participant": "notifications",
+      "from": 532,
+      "to": 544,
+      "type": "messagebus"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Two export modes",
+      "items": [
+        "Small exports return CSV inside one request",
+        "Larger exports create a background job snapshot and return queued",
+        "Completed async CSV is stored privately and downloaded through the API"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Snapshot, not live state",
+      "items": [
+        "Filters, date range, timezone, and columns are captured when the export starts",
+        "A queued export reflects those chosen filters, not later orders page changes"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Authorized download",
+      "items": [
+        "Completed files are private storage objects, never public URLs",
+        "The API rechecks shop access before reading the stored CSV"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Mark Conversation Read",
+    "output": "realtime-mark-read.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "participants": [
+    { "id": "client", "type": "frontend", "label": "Client", "sublabel": "storefront or seller" },
+    { "id": "chat", "type": "backend", "label": "Chat API", "sublabel": "REST write" }
+  ],
+  "messages": [
+    { "id": "mark-read", "from": "client", "to": "chat", "y": 170, "label": "Mark conversation read", "variant": "emphasis", "note": "Update actor-side read timestamp and unread count" },
+    { "id": "updated-summary", "from": "chat", "to": "client", "y": 230, "label": "Updated conversation summary", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "client", "from": 165, "to": 235, "type": "frontend" },
+    { "participant": "chat", "from": 165, "to": 235, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Actor-Side Counts",
+      "items": [
+        "Storefront clears buyer_unread_count for the buyer side",
+        "Seller clears seller_unread_count for the seller side"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "REST Authoritative",
+      "items": [
+        "Read state remains REST-authoritative",
+        "Websocket events only move counts forward for new messages"
+      ]
+    }
+  ]
+}

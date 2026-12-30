@@ -1,0 +1,271 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Indexed Versus Fallback Price Resolution",
+    "output": "indexed-versus-fallback-resolution.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "legend": {
+      "entries": {
+        "security": {
+          "label": "Decision guard"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "storefront",
+      "label": "Storefront"
+    },
+    {
+      "id": "resolution",
+      "label": "Price Resolution"
+    },
+    {
+      "id": "indexed",
+      "label": "Indexed Storefront Price"
+    },
+    {
+      "id": "canonical",
+      "label": "Canonical Pricing"
+    }
+  ],
+  "phases": [
+    {
+      "id": "lookup",
+      "label": "Lookup and guards",
+      "fromCol": 0,
+      "toCol": 3,
+      "variant": "default"
+    },
+    {
+      "id": "convert",
+      "label": "Select source and convert",
+      "fromCol": 4,
+      "toCol": 5,
+      "variant": "emphasis"
+    }
+  ],
+  "mainPath": [
+    "request",
+    "check_pair",
+    "read_projected",
+    "return_amount"
+  ],
+  "nodes": [
+    {
+      "id": "request",
+      "lane": "storefront",
+      "col": 0,
+      "type": "frontend",
+      "label": "Storefront request",
+      "sublabel": "includes market and currency"
+    },
+    {
+      "id": "check_pair",
+      "lane": "resolution",
+      "col": 1,
+      "type": "security",
+      "label": "Market/currency indexed?",
+      "sublabel": "choose stored or live price"
+    },
+    {
+      "id": "read_projected",
+      "lane": "indexed",
+      "col": 2,
+      "type": "database",
+      "label": "Read projected price",
+      "sublabel": "Mongo or Atlas storefront price"
+    },
+    {
+      "id": "load_canonical",
+      "lane": "canonical",
+      "col": 2,
+      "type": "database",
+      "label": "Load active canonical price",
+      "sublabel": "variant_prices"
+    },
+    {
+      "id": "check_override",
+      "lane": "resolution",
+      "col": 3,
+      "type": "security",
+      "label": "Market override exists?",
+      "sublabel": "check target market"
+    },
+    {
+      "id": "use_override",
+      "lane": "canonical",
+      "col": 4,
+      "type": "backend",
+      "label": "Use market override",
+      "sublabel": "as source price",
+      "yOffset": -40
+    },
+    {
+      "id": "use_base",
+      "lane": "canonical",
+      "col": 4,
+      "type": "backend",
+      "label": "Use active base price",
+      "sublabel": "as source price",
+      "yOffset": 40
+    },
+    {
+      "id": "check_currency",
+      "lane": "resolution",
+      "col": 4,
+      "type": "security",
+      "label": "Display currency matches?",
+      "sublabel": "compare with source currency"
+    },
+    {
+      "id": "apply_fx",
+      "lane": "resolution",
+      "col": 5,
+      "type": "backend",
+      "label": "Apply FX conversion",
+      "sublabel": "and rounding policy",
+      "yOffset": 40
+    },
+    {
+      "id": "cache_fallback",
+      "lane": "resolution",
+      "col": 5,
+      "type": "database",
+      "label": "Cache fallback result",
+      "sublabel": "short TTL when configured",
+      "yOffset": -40
+    },
+    {
+      "id": "return_amount",
+      "lane": "storefront",
+      "col": 5,
+      "type": "backend",
+      "label": "Return display amount",
+      "sublabel": "backend-resolved price"
+    }
+  ],
+  "edges": [
+    {
+      "id": "request-check",
+      "from": "request",
+      "to": "check_pair",
+      "label": "resolve display price",
+      "variant": "emphasis"
+    },
+    {
+      "id": "indexed-read",
+      "from": "check_pair",
+      "to": "read_projected",
+      "label": "yes: indexed pair",
+      "variant": "emphasis"
+    },
+    {
+      "id": "fallback-load",
+      "from": "check_pair",
+      "to": "load_canonical",
+      "label": "no: fallback pair",
+      "variant": "default"
+    },
+    {
+      "id": "projected-return",
+      "from": "read_projected",
+      "to": "return_amount",
+      "label": "projected price",
+      "variant": "emphasis"
+    },
+    {
+      "id": "load-override-check",
+      "from": "load_canonical",
+      "to": "check_override",
+      "label": "canonical loaded",
+      "variant": "default"
+    },
+    {
+      "id": "override-a-yes",
+      "from": "check_override",
+      "to": "use_override",
+      "label": "yes: override wins",
+      "variant": "default"
+    },
+    {
+      "id": "override-b-no",
+      "from": "check_override",
+      "to": "use_base",
+      "label": "no: use base price",
+      "variant": "default"
+    },
+    {
+      "id": "override-currency",
+      "from": "use_override",
+      "to": "check_currency",
+      "label": "override source price",
+      "variant": "default"
+    },
+    {
+      "id": "base-currency",
+      "from": "use_base",
+      "to": "check_currency",
+      "label": "base source price",
+      "variant": "default"
+    },
+    {
+      "id": "currency-match",
+      "from": "check_currency",
+      "to": "return_amount",
+      "label": "yes: same currency",
+      "variant": "default"
+    },
+    {
+      "id": "currency-convert",
+      "from": "check_currency",
+      "to": "apply_fx",
+      "label": "no: convert with FX",
+      "variant": "default"
+    },
+    {
+      "id": "fx-cache",
+      "from": "apply_fx",
+      "to": "cache_fallback",
+      "label": "converted amount",
+      "variant": "default"
+    },
+    {
+      "id": "cache-return",
+      "from": "cache_fallback",
+      "to": "return_amount",
+      "label": "feed resolved amount",
+      "variant": "default"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Indexed Pairs Read Fast",
+      "items": [
+        "Indexed pairs use precomputed storefront price documents for read performance",
+        "Mongo or Atlas projection serves the configured market/currency pair"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Fallback Stays Canonical",
+      "items": [
+        "Fallback pairs resolve from canonical variant_prices",
+        "Market override rows win over base-price conversion when present"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "FX Is a Browsing Concern",
+      "items": [
+        "FX conversion applies when display currency differs from source currency",
+        "Fallback results cache for a short TTL when configured",
+        "FX stays a browsing detail until quote creation persists transactional amounts"
+      ]
+    }
+  ]
+}

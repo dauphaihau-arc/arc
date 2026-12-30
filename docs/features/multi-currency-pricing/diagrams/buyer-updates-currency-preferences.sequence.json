@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Buyer Updates Storefront Currency Preferences",
+    "output": "buyer-updates-currency-preferences.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "participants": [
+    {
+      "id": "buyer",
+      "type": "external",
+      "label": "Buyer",
+      "sublabel": "storefront session"
+    },
+    {
+      "id": "storefront",
+      "type": "frontend",
+      "label": "Storefront",
+      "sublabel": "active views"
+    },
+    {
+      "id": "dialog",
+      "type": "frontend",
+      "label": "Prefs Dialog",
+      "sublabel": "region + currency"
+    },
+    {
+      "id": "user",
+      "type": "backend",
+      "label": "User API",
+      "sublabel": "saved preferences"
+    },
+    {
+      "id": "market",
+      "type": "frontend",
+      "label": "Market Store",
+      "sublabel": "guest preferences"
+    },
+    {
+      "id": "query",
+      "type": "frontend",
+      "label": "Query Cache",
+      "sublabel": "market queries"
+    },
+    {
+      "id": "product_api",
+      "type": "backend",
+      "label": "Product API",
+      "sublabel": "storefront reads"
+    },
+    {
+      "id": "pricing",
+      "type": "backend",
+      "label": "Pricing",
+      "sublabel": "display pricing"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 294,
+      "label": "Change preferences"
+    },
+    {
+      "from": 300,
+      "to": 605,
+      "label": "Apply and refetch"
+    }
+  ],
+  "messages": [
+    {
+      "id": "open",
+      "from": "buyer",
+      "to": "storefront",
+      "y": 170,
+      "label": "Open market preferences control"
+    },
+    {
+      "id": "show",
+      "from": "storefront",
+      "to": "dialog",
+      "y": 200,
+      "label": "Show current region and currency preferences",
+      "note": "Load enabled markets and supported currencies"
+    },
+    {
+      "id": "save",
+      "from": "buyer",
+      "to": "dialog",
+      "y": 280,
+      "label": "Select region or currency and save",
+      "variant": "emphasis"
+    },
+    {
+      "id": "persist",
+      "from": "dialog",
+      "to": "user",
+      "y": 310,
+      "label": "Persist updated preferences",
+      "note": "Only when the buyer is authenticated"
+    },
+    {
+      "id": "persist_return",
+      "from": "user",
+      "to": "dialog",
+      "y": 380,
+      "label": "Return updated user preferences",
+      "variant": "return"
+    },
+    {
+      "id": "store_guest",
+      "from": "dialog",
+      "to": "market",
+      "y": 410,
+      "label": "Store active guest preferences locally"
+    },
+    {
+      "id": "invalidate",
+      "from": "dialog",
+      "to": "query",
+      "y": 440,
+      "label": "Invalidate active market-sensitive queries"
+    },
+    {
+      "id": "refetch",
+      "from": "query",
+      "to": "product_api",
+      "y": 470,
+      "label": "Refetch products, product detail, cart, and checkout session"
+    },
+    {
+      "id": "resolve",
+      "from": "product_api",
+      "to": "pricing",
+      "y": 500,
+      "label": "Resolve prices with updated context"
+    },
+    {
+      "id": "pricing_return",
+      "from": "pricing",
+      "to": "product_api",
+      "y": 530,
+      "label": "Updated display pricing",
+      "variant": "return"
+    },
+    {
+      "id": "responses",
+      "from": "product_api",
+      "to": "storefront",
+      "y": 560,
+      "label": "Product and commerce responses in selected currency",
+      "variant": "return"
+    },
+    {
+      "id": "update_views",
+      "from": "storefront",
+      "to": "buyer",
+      "y": 590,
+      "label": "Product prices update across storefront",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "storefront",
+      "from": 165,
+      "to": 595
+    },
+    {
+      "participant": "dialog",
+      "from": 195,
+      "to": 445
+    },
+    {
+      "participant": "user",
+      "from": 305,
+      "to": 385,
+      "type": "backend"
+    },
+    {
+      "participant": "market",
+      "from": 405,
+      "to": 445
+    },
+    {
+      "participant": "query",
+      "from": 435,
+      "to": 475
+    },
+    {
+      "participant": "product_api",
+      "from": 465,
+      "to": 565,
+      "type": "backend"
+    },
+    {
+      "participant": "pricing",
+      "from": 495,
+      "to": 535,
+      "type": "backend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Market Constrains Currency",
+      "items": [
+        "Buyer changes region and currency from the storefront preferences dialog",
+        "Available currencies are constrained by the selected enabled market"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Who Remembers Preferences",
+      "items": [
+        "Authenticated buyers persist preferences through the current user API",
+        "Guest preferences are stored locally and become the active storefront market context"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Refresh After Save",
+      "items": [
+        "Active market-sensitive storefront queries are invalidated after save",
+        "Products, product detail, cart, and checkout session refetch with the selected currency",
+        "Display prices update across active views after the refetch completes"
+      ]
+    }
+  ]
+}

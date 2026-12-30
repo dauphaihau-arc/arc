@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Open a Conversation and Preserve Product Reference",
+    "output": "realtime-conversation-open.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "participants": [
+    { "id": "buyer", "type": "external", "label": "Buyer", "sublabel": "shop or product page" },
+    { "id": "storefront", "type": "frontend", "label": "Storefront", "sublabel": "buyer chat" },
+    { "id": "chat", "type": "backend", "label": "Chat API", "sublabel": "REST writes" },
+    { "id": "delivery", "type": "messagebus", "label": "Realtime Delivery", "sublabel": "room fan-out" },
+    { "id": "seller", "type": "frontend", "label": "Seller Inbox", "sublabel": "seller chat" }
+  ],
+  "messages": [
+    { "id": "open-chat", "from": "buyer", "to": "storefront", "y": 170, "label": "Open chat from shop or product detail", "variant": "emphasis" },
+    { "id": "get-conversation", "from": "storefront", "to": "chat", "y": 200, "label": "Create or get conversation", "variant": "emphasis" },
+    { "id": "publish-product-ref", "from": "chat", "to": "delivery", "y": 240, "label": "Publish chat.message.created", "variant": "dashed", "note": "Product id provided and not already referenced: store product_reference with snapshot metadata; update last_message and unread counts" },
+    { "id": "push-product-ref", "from": "delivery", "to": "seller", "y": 330, "label": "Push product_reference message", "variant": "dashed" },
+    { "id": "conversation-summary", "from": "chat", "to": "storefront", "y": 370, "label": "Conversation summary", "variant": "return", "note": "Product absent or already referenced: reuse conversation without duplicate product reference" }
+  ],
+  "activations": [
+    { "participant": "storefront", "from": 165, "to": 380, "type": "frontend" },
+    { "participant": "chat", "from": 195, "to": 375, "type": "backend" },
+    { "participant": "delivery", "from": 235, "to": 340, "type": "messagebus" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "One Conversation Per Shop",
+      "items": [
+        "A buyer has one conversation per shop, even across products",
+        "Product context is a message with message_type product_reference",
+        "Duplicate product references are avoided for the same conversation and product"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Read-Side Pricing",
+      "items": [
+        "The generated reference becomes the latest message and increments seller unread",
+        "Storefront reads render product-card money in buyer presentment currency",
+        "Seller reads render seller-authored base catalog pricing"
+      ]
+    }
+  ]
+}

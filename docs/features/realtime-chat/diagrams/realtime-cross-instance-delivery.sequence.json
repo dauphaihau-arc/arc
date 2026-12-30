@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Cross-Instance Realtime Delivery",
+    "output": "realtime-cross-instance-delivery.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "participants": [
+    { "id": "apia", "type": "backend", "label": "API Instance A", "sublabel": "message created" },
+    { "id": "broker", "type": "messagebus", "label": "Realtime Broker", "sublabel": "cross-instance room events" },
+    { "id": "apib", "type": "backend", "label": "API Instance B", "sublabel": "recipient connection" },
+    { "id": "recipient", "type": "frontend", "label": "Recipient Storefront", "sublabel": "connected + subscribed" }
+  ],
+  "messages": [
+    { "id": "recipient-connected", "from": "recipient", "to": "apib", "y": 170, "label": "Connected and subscribed to conversation" },
+    { "id": "publish-event", "from": "apia", "to": "broker", "y": 210, "label": "Publish conversation event", "variant": "dashed", "note": "Message is created on API Instance A" },
+    { "id": "forward-event", "from": "broker", "to": "apib", "y": 280, "label": "Forward conversation event", "variant": "dashed" },
+    { "id": "push-message", "from": "apib", "to": "recipient", "y": 315, "label": "Push new message event", "variant": "dashed" }
+  ],
+  "activations": [
+    { "participant": "recipient", "from": 165, "to": 320, "type": "frontend" },
+    { "participant": "apia", "from": 205, "to": 215, "type": "backend" },
+    { "participant": "broker", "from": 205, "to": 285, "type": "messagebus" },
+    { "participant": "apib", "from": 165, "to": 320, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Across API Instances",
+      "items": [
+        "Realtime delivery must work when users are connected to different API instances",
+        "The broker carries room events across instances",
+        "Conversation delivery is addressed by the logical conversation subscription, not a specific server process"
+      ]
+    }
+  ]
+}

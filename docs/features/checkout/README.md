@@ -10,6 +10,22 @@ The checkout quote is a pricing checkpoint only: it freezes totals, shipping, di
 
 Checkout is buyer-facing order creation. It is not seller order management, post-purchase fulfillment, refund handling, payment reconciliation, or catalog price authoring.
 
+## Diagrams
+
+| Diagram | Answers |
+|---|---|
+| [Checkout Main Flow](diagrams/checkout-main-flow.html) | How a buyer turns a checkout quote into an order with either card or cash payment, including stock holds and payment session readiness. |
+| [Checkout Quote and Order Reservation Flow](diagrams/checkout-reservation-quote.html) | How quote creation checkpoints pricing and advisory availability while order creation owns the stock reservation and its `RESERVATION_FAILED` recovery path. |
+| [Order and Inventory Event Flow](diagrams/checkout-order-inventory-event.html) | How order creation persists an `order.created` inventory outbox event that is published through RabbitMQ and consumed by the inventory service. |
+| [Card Payment Session Flow](diagrams/checkout-payment-session.html) | How card checkout creates a provider session inline or via the worker, then consumes or releases the reservation on payment success, expiry, or cleanup. |
+| [Checkout Reservation Lifecycle](diagrams/checkout-reservation-lifecycle.html) | The reservation states a hold moves through from quote and order creation to held, pending payment, sold, failed, or released. |
+| [Cart Checkout](diagrams/cart-checkout.html) | How cart checkout prices only selected cart items and creates orders from the returned `quote_id`. |
+| [Buy-Now Checkout](diagrams/buy-now-checkout.html) | How buy-now checkout starts from a temporary cart and follows the same quote-then-order boundary. |
+| [Authenticated Buyer](diagrams/authenticated-buyer.html) | How an authenticated buyer uses a saved address, `/me` checkout routes, and readiness polling for pending card sessions. |
+| [Guest Buyer](diagrams/guest-buyer.html) | How a guest buyer supplies shipping address and email, then tracks created orders through guest lookup. |
+| [Recoverable Failure Flow](diagrams/recoverable-failure.html) | How the storefront handles quote expiration, cart or price changes, stock and reservation failures, readiness timeouts, and other backend errors. |
+| [Async Card Checkout](diagrams/async-card-checkout.html) | How card order creation tries an inline session pass with a 1500 ms timeout and falls back to worker processing plus readiness polling. |
+
 ## Goals
 
 - Let buyers review shipping, payment, shop notes, promo codes, and final totals before order creation.
@@ -58,6 +74,8 @@ Out of scope:
 
 ## Main Flow
 
+API paths are written without the API global prefix; every checkout and order route is served under `/v1`.
+
 1. Buyer enters checkout from cart or buy-now.
 2. Storefront collects or confirms shipping address.
 3. Storefront collects payment type.
@@ -65,11 +83,18 @@ Out of scope:
 5. Storefront submits a checkout quote request.
 6. API resolves checkout currency, totals, shipping, discounts, and item snapshots.
 7. API returns `quote_id`, quoted totals, quoted items, checkout currency, and expiration.
-8. Storefront submits order creation with `payment_type` and `quote_id`; the API reserves one stock hold per Order inside this transaction, and cash Orders consume the hold immediately.
+8. Storefront submits order creation with `payment_type` and `quote_id`; the API reloads the quote and validates ownership, expiration, cart match, and shipping deliverability, copies accepted shipping onto the orders without repricing, and reserves one stock hold per Order inside this transaction. Cash Orders consume the hold immediately.
 9. For card payment, API commits local orders and a checkout outbox event, then tries to create the payment checkout session once inline.
 10. If the card checkout session is ready, storefront redirects externally; if it is pending for an authenticated buyer, storefront polls readiness by order ids until the session URL is available.
 11. For cash payment, API returns created order shops and storefront routes to success.
 12. Success page displays created order shops and gives the buyer a view or track order action.
+
+Quote and reuse rules:
+
+- Checkout has one shared boundary for cart and buy-now: the storefront creates a quote first, then creates orders from the returned `quote_id`.
+- Checkout quote creation owns checkout currency, totals, per-shop shipping charge and estimate, discounts, and item snapshots; a quote expires 30 minutes after its anchor instant.
+- The storefront reuses an accepted quote while the cart, address, shop adjustments, and shipping fingerprint still match, and re-quotes on the review step when they change.
+- Quote reuse is based on fingerprint match and expiry.
 
 ## Checkout Modes
 
@@ -120,10 +145,10 @@ After cash order creation, the success page preserves guest email, ZIP, and orde
 
 Card order creation uses a transactional outbox with an inline fast path:
 
-- API persists local orders as `CHECKOUT_PENDING` and writes a checkout-session-requested outbox event in the same transaction.
-- After commit, API tries to process that outbox event once inline.
+- Card order creation reserves one stock hold per Order without consuming it, persists local orders as `CHECKOUT_PENDING` / `checkout_pending`, and writes an `order.checkout-session-requested` event in the checkout outbox in the same transaction.
+- After commit, API tries to process that outbox event once inline with a 1500 ms timeout.
 - If the payment-provider session is ready within the inline timeout, the response includes `checkout_session_url` and storefront redirects immediately.
-- If the session is still pending, the response includes `checkout_pending: true` and `order_shops`; authenticated storefront checkout polls `/me/checkout/session/readiness?order_ids=...` until `checkout_session_url` is available.
+- If the session is still pending, the response includes `checkout_pending: true` and `order_shops`; a Redis-gated worker claims pending events every 5 seconds, and authenticated storefront checkout polls `/me/checkout/session/readiness?order_ids=...` every second for up to 30 seconds until `checkout_session_url` is available.
 
 Guest card checkout currently depends on the inline fast path; guest-safe readiness polling is not part of the current contract.
 
@@ -131,7 +156,21 @@ Guest card checkout currently depends on the inline fast path; guest-safe readin
 
 Cash payment creates local orders without a payment-provider checkout session.
 
+Cash order creation reserves one stock hold per Order inside the same transaction, persists orders as `pending`, consumes the hold, and confirms after local order creation returns created order shops. With the default `local` driver the API consumes the reservation in that transaction; with the `remote` driver it only checks that the reservation is `ACTIVE`, and `inventory-service` consumes it when it processes `order.created`.
+
 After order creation succeeds, the storefront stores returned order shops in checkout state and routes to the success page.
+
+### Inventory Service Integration
+
+- When `INVENTORY_RESERVATION_DRIVER=remote`, checkout uses the Go `inventory-service` as the stock reservation owner over HTTP; with the default `local` driver the API owns the same accounting in its own database.
+- Checkout quote creation is a pricing and advisory-availability checkpoint; it does **not** reserve stock and does **not** own a reservation.
+- Stock is reserved at order creation, inside the order transaction: one hold is created per Order via `POST /inventory/reservations/order`; `RESERVATION_FAILED` remains the single reserve failure code and is surfaced at order creation, so a buyer can fail after reviewing because the quote no longer holds stock.
+- Card order creation reserves the hold but does not consume it; the hold stays active until payment resolves.
+- Each Order owns its reservation. The `order.created` inventory outbox event is written once per Order at order creation for cash orders, and once per Order after payment success for card orders.
+- The inventory outbox publisher publishes `order.created` through RabbitMQ, and `inventory-service` consumes it to move the matching reservation to `SOLD`.
+- Payment success consumes the reservation per Order; payment session expiry or abandonment releases the Order's hold through `POST /inventory/reservations/release` with reason `order_session_expired`; the delayed job `order.cleanup-expired-order-reservations` acts as the fallback release when the provider expiry webhook never arrives.
+- Order cancellation restores a consumed sale through `POST /inventory/reservations/restore-sale`.
+- If the remote reservation is missing, inactive, expired, released, or mismatched, checkout returns the reservation-unavailable recovery path.
 
 ## UI States
 

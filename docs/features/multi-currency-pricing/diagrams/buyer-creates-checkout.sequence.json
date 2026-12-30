@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Buyer Creates Checkout",
+    "output": "buyer-creates-checkout.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "participants": [
+    {
+      "id": "buyer",
+      "type": "external",
+      "label": "Buyer",
+      "sublabel": "storefront session"
+    },
+    {
+      "id": "storefront",
+      "type": "frontend",
+      "label": "Storefront",
+      "sublabel": "browse + checkout"
+    },
+    {
+      "id": "product_api",
+      "type": "backend",
+      "label": "Product API",
+      "sublabel": "storefront reads"
+    },
+    {
+      "id": "pricing",
+      "type": "backend",
+      "label": "Price Resolution",
+      "sublabel": "display + quote pricing"
+    },
+    {
+      "id": "quote",
+      "type": "backend",
+      "label": "Checkout Quote",
+      "sublabel": "persisted quote"
+    },
+    {
+      "id": "order",
+      "type": "backend",
+      "label": "Order Creation",
+      "sublabel": "money snapshots"
+    },
+    {
+      "id": "payment",
+      "type": "external",
+      "label": "Payment Gateway",
+      "sublabel": "session or intent"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 355,
+      "label": "Browse"
+    },
+    {
+      "from": 365,
+      "to": 680,
+      "label": "Checkout"
+    }
+  ],
+  "messages": [
+    {
+      "id": "browse",
+      "from": "buyer",
+      "to": "storefront",
+      "y": 170,
+      "label": "Browse products"
+    },
+    {
+      "id": "request",
+      "from": "storefront",
+      "to": "product_api",
+      "y": 200,
+      "label": "Request products with market/currency context"
+    },
+    {
+      "id": "resolve_display",
+      "from": "product_api",
+      "to": "pricing",
+      "y": 230,
+      "label": "Resolve display pricing",
+      "note": "Indexed pair: read projected price; non-indexed: canonical + FX fallback"
+    },
+    {
+      "id": "display",
+      "from": "pricing",
+      "to": "product_api",
+      "y": 310,
+      "label": "Display pricing",
+      "variant": "return"
+    },
+    {
+      "id": "product_response",
+      "from": "product_api",
+      "to": "storefront",
+      "y": 340,
+      "label": "Product response",
+      "variant": "return"
+    },
+    {
+      "id": "start_checkout",
+      "from": "buyer",
+      "to": "storefront",
+      "y": 380,
+      "label": "Start checkout"
+    },
+    {
+      "id": "create_quote",
+      "from": "storefront",
+      "to": "quote",
+      "y": 410,
+      "label": "Create quote from cart or buy-now scope",
+      "variant": "emphasis"
+    },
+    {
+      "id": "resolve_quote",
+      "from": "quote",
+      "to": "pricing",
+      "y": 440,
+      "label": "Resolve checkout currency and item prices",
+      "note": "Persist quoted totals and provenance after resolution"
+    },
+    {
+      "id": "quote_response",
+      "from": "quote",
+      "to": "storefront",
+      "y": 510,
+      "label": "quote_id and checkout totals",
+      "variant": "return"
+    },
+    {
+      "id": "create_order",
+      "from": "storefront",
+      "to": "order",
+      "y": 540,
+      "label": "Create order with quote_id",
+      "variant": "emphasis"
+    },
+    {
+      "id": "reload_quote",
+      "from": "order",
+      "to": "quote",
+      "y": 570,
+      "label": "Reload and validate quote",
+      "note": "Persist order money snapshots"
+    },
+    {
+      "id": "create_payment",
+      "from": "order",
+      "to": "payment",
+      "y": 630,
+      "label": "Create payment from quoted totals",
+      "variant": "emphasis"
+    },
+    {
+      "id": "payment_response",
+      "from": "payment",
+      "to": "order",
+      "y": 665,
+      "label": "Payment session or intent",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "storefront",
+      "from": 165,
+      "to": 550
+    },
+    {
+      "participant": "product_api",
+      "from": 195,
+      "to": 350,
+      "type": "backend"
+    },
+    {
+      "participant": "pricing",
+      "from": 225,
+      "to": 455,
+      "type": "backend"
+    },
+    {
+      "participant": "quote",
+      "from": 405,
+      "to": 580,
+      "type": "backend"
+    },
+    {
+      "participant": "order",
+      "from": 535,
+      "to": 670,
+      "type": "backend"
+    },
+    {
+      "participant": "payment",
+      "from": 625,
+      "to": 670,
+      "type": "external"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Display Is Not Checkout",
+      "items": [
+        "Storefront display currency may differ from checkout currency",
+        "Configured indexed pairs are served from projected Mongo/Atlas pricing documents",
+        "Non-indexed pairs resolve from canonical prices with short-lived caching"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Quote Is the Checkpoint",
+      "items": [
+        "Transactional pricing becomes authoritative at quote creation",
+        "The quote persists quoted totals and pricing provenance",
+        "Order creation consumes quote_id, not mutable cart or display state"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Payment Does Not Reprice",
+      "items": [
+        "Payment uses persisted quote amounts",
+        "Orders currently keep quote linkage in payment_details.quote_id",
+        "Order money snapshots stay unchanged after purchase"
+      ]
+    }
+  ]
+}
