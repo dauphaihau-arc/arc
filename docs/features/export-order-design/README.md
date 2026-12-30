@@ -13,11 +13,8 @@ Order Export is seller-owned operational reporting. It is not buyer-facing order
 | Diagram | Answers |
 |---|---|
 | [Export main flow](diagrams/export-main-flow.html) | How the seller starts an export, and where small direct CSV and larger asynchronous paths diverge and finish. |
-| [Start export](diagrams/export-start.html) | How the dialog turns range, timezone, filters, and columns into an authorized export request snapshot. |
 | [Export progress](diagrams/export-progress.html) | How events and polling deliver progress, completed, and failed states to the seller app. |
 | [Asynchronous processing](diagrams/export-async-processing.html) | How the worker loops over row batches, stores the completed CSV, and reports completion. |
-| [Download completed export](diagrams/export-download.html) | How the API rechecks access, validates ownership and completion, and streams the private CSV. |
-| [Export failure](diagrams/export-failure.html) | What happens to export state, progress delivery, and the seller view when processing fails. |
 
 ## Goals
 

@@ -13,7 +13,6 @@ For the decision and rejected alternatives, see [Product option redesign and inv
 | Diagram | Answers |
 |---|---|
 | [Save a complete configuration](diagrams/variant-save-complete-configuration.html) | How the seller editor loads, edits, and atomically commits a complete target configuration through validation, rollback, and post-commit projection. |
-| [Retry an uncertain request](diagrams/variant-retry-uncertain-request.html) | How an identical request with the same idempotency key replays the prior result without a second mutation. |
 | [Expand dimensions](diagrams/variant-expand-dimensions.html) | Which combinations keep identity, which need new identities and reviewed inventory, and when active reservations reject the change. |
 
 ## Scope

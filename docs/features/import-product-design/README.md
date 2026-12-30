@@ -158,9 +158,6 @@ Job summary fields:
 |---|---|
 | [Product Import Main Flow](diagrams/import-main-flow.html) | How a seller previews, uploads, and processes an XLSX import from template download through report download. |
 | [Product Import Progress](diagrams/import-progress.html) | How progress counts reach the seller and how terminal events or stale streams resolve job status. |
-| [Template Validation Failure](diagrams/import-template-validation-failure.html) | How an invalid template stops the import before any job or row is created. |
-| [Row Validation Failure](diagrams/import-row-failure.html) | How valid rows create drafts while failed rows are recorded locally without blocking the import. |
-| [Product Import Retry](diagrams/import-retry.html) | How a retried job skips already-created rows and only attempts draft creation for missing rows. |
 
 ## Related Documents
 

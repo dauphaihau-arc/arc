@@ -79,13 +79,7 @@ Unvalidated clients cannot keep a realtime connection open. Successful connectio
 | Diagram | Answers |
 |---|---|
 | [Realtime chat main flow](diagrams/realtime-main-flow.html) | End-to-end open, connect, subscribe, send, and fan-out with guards and failures. |
-| [Realtime connection authentication](diagrams/realtime-connection-auth.html) | How `/ws` connections validate the session cookie and disconnect invalid sessions. |
-| [Conversation open and product reference](diagrams/realtime-conversation-open.html) | How opening chat creates or reuses a conversation and publishes a deduplicated product reference. |
-| [Conversation subscription](diagrams/realtime-conversation-subscription.html) | Who may join a conversation delivery channel and what happens when access is forbidden. |
-| [Message history pagination](diagrams/realtime-message-history.html) | How clients load the latest window and page backward with cursors. |
 | [Message creation and delivery](diagrams/realtime-message-delivery.html) | How a REST message write fans out to sender and recipient clients. |
-| [Mark conversation read](diagrams/realtime-mark-read.html) | How REST updates actor-side read timestamps and unread counts. |
-| [Cross-instance delivery](diagrams/realtime-cross-instance-delivery.html) | How broker room events reach subscribers connected to another API instance. |
 
 ## REST Contract Notes
 

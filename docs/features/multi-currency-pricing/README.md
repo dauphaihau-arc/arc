@@ -13,7 +13,6 @@ For lifecycle examples, see [Diagrams](#diagrams). For quote lifecycle details, 
 | Diagram | Answers |
 |---|---|
 | [Seller authors product pricing](diagrams/seller-creates-product-pricing.html) | How a seller edit commits canonical base prices and projects indexed storefront display pricing. |
-| [Seller views product pricing](diagrams/seller-views-product-pricing.html) | What base pricing snapshot the seller dashboard reads and displays per inventory row. |
 | [Buyer creates checkout](diagrams/buyer-creates-checkout.html) | How storefront display pricing becomes an authoritative quote, order snapshot, and payment. |
 | [Buyer updates currency preferences](diagrams/buyer-updates-currency-preferences.html) | How region and currency changes persist, invalidate queries, and refresh storefront prices. |
 | [Indexed versus fallback resolution](diagrams/indexed-versus-fallback-resolution.html) | How price resolution chooses projected indexed prices or canonical fallback with FX. |
